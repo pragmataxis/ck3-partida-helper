@@ -8,5 +8,11 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/migration-0.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 2,
+            description: "create_building_tables",
+            sql: include_str!("../migrations/001-buildings.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
