@@ -5,6 +5,7 @@
 
     let { children } = $props();
 
+    // Menú
     onMount(() => {
         const unlisten = listen<string>("navigate", (event) =>
             goto(event.payload),
@@ -17,12 +18,7 @@
 
 <div class="container">
     <header>
-        <!--
-        <nav>
-            <a href="/">home</a>
-            <a href="/admin/terrains">terrains</a>
-        </nav>
-        -->
+        <!--<nav/>-->
     </header>
     <main>
         {@render children()}
