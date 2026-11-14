@@ -1,0 +1,54 @@
+table {
+    border-collapse: collapse;
+    width: 100%;
+
+    tr {
+        border-bottom: 1px solid black;
+        width: 100%;
+    }
+
+    td {
+        border: 1px solid black;
+        padding: 10px;
+    }
+
+    .idColumn {
+        width: 5%;
+        white-space: nowrap;
+    }
+
+    td.idColumn {
+        font-size: small;
+        font-family: monospace;
+        text-align: center;
+    }
+
+    .actionsColumn {
+        width: 15%;
+        white-space: nowrap;
+        padding: 0;
+        text-align: center;
+    }
+
+    button {
+        border-radius: 0;
+    }
+
+    button.green {
+        background-color: beige;
+        border-color: darkgreen;
+        color: darkgreen;
+    }
+
+    button.red {
+        background-color: mistyrose;
+        border-color: maroon;
+        color: maroon;
+    }
+
+    input{
+        width: 100%;
+        border: 0;    
+        background-color: gainsboro;
+    }
+}

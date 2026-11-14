@@ -1,5 +1,8 @@
 <script lang="ts">
-    import { terrainService, type Terrain } from "$lib/components/modules/Terrain";
+    import {
+        terrainService,
+        type Terrain,
+    } from "$lib/components/modules/Terrain";
     import { onMount } from "svelte";
 
     let terrains = $state<Terrain[]>([]);
@@ -11,33 +14,48 @@
 
     function startNew() {
         newRow = true;
-        draft = {id: null, name: ""}
+        draft = { id: null, name: "" };
     }
 
     async function create() {
         if (!draft) return;
-        await terrainService.doInsert(draft);
-        await refresh()
-        cancel();
+        try {
+            await terrainService.doInsert(draft);
+            await refresh();
+        } catch (e) {
+            error = String(e);
+        } finally {
+            cancel();
+        }
     }
 
     function startEdit(row: Terrain) {
-        if(!row.id) return;
+        if (!row || !row.id) return;
         editingId = row.id;
         draft = { ...row }; // edit a copy so Cancel can discard changes
     }
 
     async function edit() {
         if (!draft) return;
-        await terrainService.doUpdate(draft);
-        await refresh()
-        cancel();
+        try {
+            await terrainService.doUpdate(draft);
+            await refresh();
+        } catch (e) {
+            error = String(e);
+        } finally {
+            cancel();
+        }
     }
 
     async function remove(row: Terrain) {
-        if (!row.id) return
-        await terrainService.doDelete(row);
-        await refresh();
+        if (!row.id) return;
+        try {
+            await terrainService.doDelete(row);
+            await refresh();
+        } catch (e) {
+            error = String(e);
+        } finally {
+        }
     }
 
     function cancel() {
@@ -66,57 +84,46 @@
 <table>
     <thead>
         <tr>
-            <th>Id</th>
+            <th class="idColumn">Id</th>
             <th>Name</th>
-            <th>Actions</th>
+            <th class="actionsColumn">Actions</th>
         </tr>
     </thead>
     <tbody>
         {#each terrains as terrain (terrain.id)}
             <tr>
                 {#if editingId === terrain.id && draft}
-                    <td>{draft.id}</td>
-                    <td><input bind:value={draft.name} /></td>
-                    <td>
-                        <button onclick={edit}>Save</button>
-                        <button onclick={cancel}>Cancel</button>
+                    <td class="idColumn">{draft.id}</td>
+                    <td><input id="name" bind:value={draft.name} /></td>
+                    <td class="actionsColumn">
+                        <button class="green" onclick={edit}>Save</button>
+                        <button class="red" onclick={cancel}>Cancel</button>
                     </td>
                 {:else}
-                    <td>{terrain.id}</td>
+                    <td class="idColumn">{terrain.id}</td>
                     <td>{terrain.name}</td>
-                    <td>
+                    <td class="actionsColumn">
                         <button onclick={() => startEdit(terrain)}>Edit</button>
-                        <button onclick={() => remove(terrain)}>Delete</button>
+                        <button class="red" onclick={() => remove(terrain)}>Delete</button>
                     </td>
                 {/if}
             </tr>
         {/each}
         <tr>
             {#if newRow && draft}
-                <td></td>
+                <td class="idColumn"></td>
                 <td><input bind:value={draft.name} /></td>
-                <td>
-                    <button onclick={create}>Save</button>
-                    <button onclick={cancel}>Cancel</button>
+                <td class="actionsColumn">
+                    <button class="green" onclick={create}>Save</button>
+                    <button class="red" onclick={cancel}>Cancel</button>
                 </td>
             {:else}
-                <td>
+                <td class="idColumn"></td>
+                <td></td>
+                <td class="actionsColumn">
                     <button onclick={startNew}>New</button>
                 </td>
-                <td></td>
-                <td></td>
             {/if}
         </tr>
     </tbody>
 </table>
-
-<style>
-    table {
-        border-collapse: collapse;
-        width: 100%;
-    }
-    th,
-    td {
-        border: 1px solid black;
-    }
-</style>
