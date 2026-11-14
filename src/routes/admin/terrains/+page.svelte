@@ -1,11 +1,5 @@
 <script lang="ts">
-    import type { Terrain } from "$lib/components/terrain/Terrain";
-    import {
-        doSearch,
-        doInsert,
-        doUpdate,
-        doDelete,
-    } from "$lib/components/terrain/TerrainService";
+    import { terrainService, type Terrain } from "$lib/components/terrain/Terrain";
     import { onMount } from "svelte";
 
     let terrains = $state<Terrain[]>([]);
@@ -22,26 +16,27 @@
 
     async function create() {
         if (!draft) return;
-        await doInsert(draft);
+        await terrainService.doInsert(draft);
         await refresh()
         cancel();
     }
 
     function startEdit(row: Terrain) {
+        if(!row.id) return;
         editingId = row.id;
         draft = { ...row }; // edit a copy so Cancel can discard changes
     }
 
     async function edit() {
         if (!draft) return;
-        await doUpdate(draft);
+        await terrainService.doUpdate(draft);
         await refresh()
         cancel();
     }
 
     async function remove(row: Terrain) {
         if (!row.id) return
-        await doDelete(row);
+        await terrainService.doDelete(row);
         await refresh();
     }
 
@@ -52,7 +47,7 @@
     }
 
     async function refresh() {
-        terrains = await doSearch();
+        terrains = await terrainService.doSearch();
     }
 
     onMount(async () => {

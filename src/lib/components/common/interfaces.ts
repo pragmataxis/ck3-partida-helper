@@ -1,3 +1,3 @@
 interface Model {
-    id: number | null;
+    id?: number | null;
 }
