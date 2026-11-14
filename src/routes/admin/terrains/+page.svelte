@@ -94,7 +94,7 @@
             <tr>
                 {#if editingId === terrain.id && draft}
                     <td class="idColumn">{draft.id}</td>
-                    <td><input id="name" bind:value={draft.name} /></td>
+                    <td><input type="text" id="name" bind:value={draft.name} /></td>
                     <td class="actionsColumn">
                         <button class="green" onclick={edit}>Save</button>
                         <button class="red" onclick={cancel}>Cancel</button>
@@ -112,7 +112,7 @@
         <tr>
             {#if newRow && draft}
                 <td class="idColumn"></td>
-                <td><input bind:value={draft.name} /></td>
+                <td><input type="text" id="name" bind:value={draft.name} /></td>
                 <td class="actionsColumn">
                     <button class="green" onclick={create}>Save</button>
                     <button class="red" onclick={cancel}>Cancel</button>
