@@ -2,8 +2,15 @@
     import {
         buildingService,
         type Building,
+        type BuildingData,
     } from "$lib/components/modules/Building";
+    import {
+        terrainService,
+        type Terrain,
+    } from "$lib/components/modules/Terrain";
     import { onMount } from "svelte";
+
+    let data = $state<BuildingData>({ terrains: [] });
 
     let buildings = $state<Building[]>([]);
     let error = $state("");
@@ -12,12 +19,25 @@
     let editingId = $state<number | null>(null);
     let draft = $state<Building | null>(null);
 
+    function updateTerrainlist(terrain: Terrain) {
+        if (!draft) return;
+
+        if (!draft.terrains) {
+            draft.terrains = [terrain];
+        } else if (draft.terrains.includes(terrain)) {
+            draft.terrains.splice(draft.terrains.indexOf(terrain), 1);
+        } else {
+            draft.terrains.push(terrain);
+        }
+    }
+
     function startNew() {
         newRow = true;
         draft = {
             id: null,
             name: "",
-            group: ""
+            group: "",
+            terrains: [],
         };
     }
 
@@ -62,8 +82,8 @@
         }
     }
 
-    function cleanErrorBox(event: Event){
-        error = ""
+    function cleanErrorBox(event: Event) {
+        error = "";
     }
 
     function cancel() {
@@ -78,6 +98,7 @@
 
     onMount(async () => {
         try {
+            data.terrains = await terrainService.doSearch();
             await refresh();
         } catch (e) {
             error = String(e);
@@ -96,6 +117,7 @@
             <th>Group</th>
             <th>Name</th>
             <th>Amount of levels</th>
+            <th>Terrains</th>
             <th class="actionsColumn">Actions</th>
         </tr>
     </thead>
@@ -104,9 +126,43 @@
             <tr>
                 {#if editingId === building.id && draft}
                     <td class="idColumn">{draft.id}</td>
-                    <td><input type="text" id="group" bind:value={draft.group} /></td>
-                    <td><input type="text" id="name" bind:value={draft.name} /></td>
-                    <td><input type="number" id="n_levels" bind:value={draft.n_levels} /></td>
+                    <td
+                        ><input
+                            type="text"
+                            id="group"
+                            bind:value={draft.group}
+                        /></td
+                    >
+                    <td
+                        ><input
+                            type="text"
+                            id="name"
+                            bind:value={draft.name}
+                        /></td
+                    >
+                    <td
+                        ><input
+                            type="number"
+                            id="n_levels"
+                            bind:value={draft.n_levels}
+                        /></td
+                    >
+                    <td>
+                        <div class="options">
+                            {#each data.terrains as terrain (terrain.id)}
+                                <button
+                                    class="option {draft.terrains?.includes(
+                                        terrain,
+                                    )
+                                        ? 'selected'
+                                        : ''}"
+                                    onclick={() => updateTerrainlist(terrain)}
+                                >
+                                    {terrain.name}
+                                </button>
+                            {/each}
+                        </div>
+                    </td>
                     <td class="actionsColumn">
                         <button class="green" onclick={edit}>Save</button>
                         <button class="red" onclick={cancel}>Cancel</button>
@@ -116,6 +172,7 @@
                     <td>{building.group}</td>
                     <td>{building.name}</td>
                     <td>{building.n_levels}</td>
+                    <td>{building.terrains?.join(", ")}</td>
                     <td class="actionsColumn">
                         <button onclick={() => startEdit(building)}>Edit</button
                         >
@@ -129,15 +186,42 @@
         <tr>
             {#if newRow && draft}
                 <td class="idColumn"></td>
-                <td><input type="text" id="group" bind:value={draft.group} /></td>
+                <td
+                    ><input
+                        type="text"
+                        id="group"
+                        bind:value={draft.group}
+                    /></td
+                >
                 <td><input type="text" id="name" bind:value={draft.name} /></td>
-                <td><input type="number" id="n_levels" bind:value={draft.n_levels} /></td>
+                <td
+                    ><input
+                        type="number"
+                        id="n_levels"
+                        bind:value={draft.n_levels}
+                    /></td
+                >
+                <td>
+                    <div class="options">
+                        {#each data.terrains as terrain (terrain.id)}
+                            <button
+                                class="option {draft.terrains?.includes(terrain)
+                                    ? 'selected'
+                                    : ''}"
+                                onclick={() => updateTerrainlist(terrain)}
+                            >
+                                {terrain.name}
+                            </button>
+                        {/each}
+                    </div>
+                </td>
                 <td class="actionsColumn">
                     <button class="green" onclick={create}>Save</button>
                     <button class="red" onclick={cancel}>Cancel</button>
                 </td>
             {:else}
                 <td class="idColumn"></td>
+                <td></td>
                 <td></td>
                 <td></td>
                 <td></td>
@@ -148,3 +232,5 @@
         </tr>
     </tbody>
 </table>
+
+<template> </template>

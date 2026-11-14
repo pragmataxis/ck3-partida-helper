@@ -30,6 +30,18 @@ table {
         text-align: center;
     }
 
+    button.option{
+        color: darkgray;
+        border-color: darkgray;
+        padding: 5px 7px;
+    }
+
+    button.option.selected {
+        background-color: aliceblue;
+        color: midnightblue;
+        border-color: midnightblue;
+    }
+
     button {
         border-radius: 0;
     }
@@ -46,9 +58,9 @@ table {
         color: maroon;
     }
 
-    input{
+    input {
         width: 100%;
-        border: 0;    
+        border: 0;
         background-color: gainsboro;
     }
 }
