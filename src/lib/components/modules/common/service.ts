@@ -1,4 +1,4 @@
-import { getDB } from "$lib/db/connection";
+import { getDB } from "$lib/utils/db-connection";
 
 export interface RepositoryConfig<T extends Model> {
   table: string;

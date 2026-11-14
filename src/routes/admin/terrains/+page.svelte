@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { terrainService, type Terrain } from "$lib/components/terrain/Terrain";
+    import { terrainService, type Terrain } from "$lib/components/modules/Terrain";
     import { onMount } from "svelte";
 
     let terrains = $state<Terrain[]>([]);
