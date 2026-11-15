@@ -15,6 +15,8 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     MenuBuilder::new(app)
         .item(&MenuItemBuilder::with_id("/", "Dashboard").build(app)?)
         .items(&[&data_menu])
+        .item(&MenuItemBuilder::with_id("/options", "Options").build(app)?)
+        /*
         .separator()
         .separator()
         .separator()
@@ -23,5 +25,6 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .check("check_item", "Check Item")
         .text("disabled_item", "Disabled Item")
         .text("status", "Status: Processing...")
+        */
         .build()
 }
