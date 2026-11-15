@@ -13,6 +13,7 @@
         gamePath = gamePath ?? "";
         try {
             // todo make sure game_path always ends without /
+            // casi que todo esto estaría mejor en el back
             if (
                 (await isAbsolute(gamePath)) &&
                 (await invoke("check_game_path", { gamePath }))

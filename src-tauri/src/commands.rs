@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use tauri::AppHandle;
+use tauri::{AppHandle};
 use tauri_plugin_store::StoreExt;
 
 use crate::seeder::buildings as BuildingSeeder;
@@ -39,7 +39,7 @@ pub fn do_seeding(app: AppHandle) -> bool {
         .and_then(|v| v.as_str().map(String::from))
         .expect("Failed to get game-path from store");
 
-    BuildingSeeder::seed(game_path);
+    BuildingSeeder::seed(app, game_path);
 
     return true;
 }
