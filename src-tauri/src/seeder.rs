@@ -1,0 +1,191 @@
+use std::{
+    fs::{self},
+    path::PathBuf,
+};
+
+/// In Rust, a file doesn’t become a module just by existing. You have to declare it with mod in its parent, then import it with use.
+/// 1. Declare module in crate root (lib)
+/// 2. Declare submodules  (this file)
+/// 3. Use it elsewhere with "crate::" (véase commands.rs)
+pub mod buildings;
+
+fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {
+    let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));
+    let (nodes, _) = parse_block(&tokens, 0);
+    nodes
+}
+
+const OPERATORS: [&str; 7] = ["=", ">", "<", ">=", "<=", "!=", "?="];
+
+// Rust no permite recursividad https://doc.rust-lang.org/error_codes/E0072.html
+
+// derive generates trait implementations
+// Debug lets you print the value with {:?} (or {:#?} for pretty-printed multi-line output) and use dbg!
+// Clone gives you a .clone() method that makes a deep, independent copy
+// PartialEq gives you == and !=, comparing field by field
+#[derive(Debug, Clone, PartialEq)]
+struct JominiNode {
+    pub key: String,
+    pub operator: String,
+    pub value: JominiValue,
+}
+
+/**
+ * A JominiNode might have a string or a list of JominiNodes as value
+ */
+#[derive(Debug, Clone, PartialEq)]
+enum JominiValue {
+    Scalar(String),
+    Block(Vec<JominiNode>),
+}
+
+/// Strips comments and whitespace and tokenizes the file:
+/// keys, values, operators (`=`, `<`, `>`, `<=`, `>=`, `!=`, `?=`) and `{` / `}`.
+fn tokenize(file_data: &str) -> Vec<String> {
+    let mut tokens: Vec<String> = Vec::new();
+
+    // Por cada línea
+    for line in file_data.lines() {
+        // Strip comments from # to the end of the line
+        let line: &str = match line.find('#') {
+            Some(i) => &line[..i], // with comment, slices and returns the stripped line
+            None => line,          // without comment, returns the line as-is
+        };
+
+        let mut i = 0;
+
+        let chars: Vec<char> = line.chars().collect();
+        let mut word = String::new(); // puede ser KEY o VALUE
+
+        /// Pushes the pending word (if any) as a token
+        fn flush(word: &mut String, tokens: &mut Vec<String>) {
+            if !word.is_empty() {
+                tokens.push(std::mem::take(word));
+            }
+        }
+
+        while i < chars.len() {
+            let c = chars[i];
+            let next = chars.get(i + 1).copied();
+
+            // Por cada caracter de la línea (match es un switch aquí)
+            match c {
+                // si es whitespace, lo descarta
+                // e inserta los caracteres que tenía guardados
+                c if c.is_whitespace() => flush(&mut word, &mut tokens),
+
+                // si es {, } o =
+                // inserta los caracteres que tenía guardados
+                // e inserta además el nuevo
+                '{' | '}' | '=' => {
+                    flush(&mut word, &mut tokens);
+                    tokens.push(c.to_string());
+                }
+
+                // si es `<`, `>` or `<=`, `>=`
+                // inserta los caracteres que tenía guardados,
+                // comprueba que el siguiente caracter sea o no un "=",
+                // y si no lo es inserta el caracter actual,
+                // y si lo es, inserta el caracter actual seguido por =
+                '<' | '>' => {
+                    flush(&mut word, &mut tokens);
+                    if next == Some('=') {
+                        tokens.push(format!("{c}="));
+                        i += 1;
+                    } else {
+                        tokens.push(c.to_string());
+                    }
+                }
+
+                // si es `!` o `?`
+                // comprueba que el siguiente sea = (dado que ! o ? por sí solos no son operadores)
+                // y si lo es, inserta los caracteres que tenía guardados
+                // y el caracter actual seguido por =
+                '!' | '?' if next == Some('=') => {
+                    flush(&mut word, &mut tokens);
+                    tokens.push(format!("{c}="));
+                    i += 1;
+                }
+
+                // si el caracter es cualquier otra cosa
+                // lo guarda en los caracteres que tiene guardados
+                _ => word.push(c),
+            }
+            i += 1;
+        }
+        // cuando no quedan más caracteres, simplemente guarda los que tenía guardados
+        flush(&mut word, &mut tokens);
+    }
+
+    tokens
+}
+
+/// Fills the nodes recursively.
+/// Returns the nodes and the position of the next token to read.
+fn parse_block(tokens: &[String], mut pos: usize) -> (Vec<JominiNode>, usize) {
+    let mut nodes = Vec::new();
+
+    while pos < tokens.len() {
+        let token = &tokens[pos];
+
+        // If the token is the end of a node, it jumps over it
+        if token == "}" {
+            return (nodes, pos + 1);
+        }
+
+        // First token in the file is *always* a KEY, never a {
+        let key = token;
+        let is_operator = tokens
+            .get(pos + 1)
+            .is_some_and(|op| OPERATORS.contains(&op.as_str()));
+
+        // If the token next to the actual one is not an OPERATOR
+        // jumps over it and to the next one that will either be a KEY or a }
+        if !is_operator {
+            pos += 1;
+            continue;
+        }
+
+        let operator = tokens[pos + 1].clone();
+
+        // If the token next to the actual IS an OPERATOR (the token is a KEY)
+        // takes the next token to the OPERATOR, which is either a { or a VALUE
+        // CAMBIO EN RUST!!! Si por lo que sea el VALUE no es { ni string (o sea, está vacío)
+        // Rust no tiene undefined como TS, así que hay que explicitarle que devuelva un string vacío
+        let next = tokens.get(pos + 2).map(String::as_str).unwrap_or("");
+
+        /* La otra opción es parar el parser cuando no encuentra un VALUE
+        pero en un principio no debería pasar nunca.
+        let Some(next) = tokens.get(pos + 2) else {
+            break;
+        };
+        */
+
+        // pos = token = key = KEY
+        // pos+1 = OPERATOR
+        // pos+2 = { or VALUE
+        if next == "{" {
+            // pos + 3 because if pos+2 = {, then
+            // pos = token = key = KEY
+            // pos+1 = OPERATOR
+            // pos+2 = next = {
+            // pos+3 = KEY
+            let (children, new_pos) = parse_block(tokens, pos + 3);
+            nodes.push(JominiNode {
+                key: key.clone(),
+                operator,
+                value: JominiValue::Block(children),
+            });
+            pos = new_pos;
+        } else {
+            nodes.push(JominiNode {
+                key: key.clone(),
+                operator,
+                value: JominiValue::Scalar(next.to_string()),
+            });
+            pos += 3;
+        }
+    }
+
+    (nodes, pos)
+}

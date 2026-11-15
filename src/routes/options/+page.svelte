@@ -12,15 +12,26 @@
     async function saveGamePath() {
         gamePath = gamePath ?? "";
         try {
-            if ((await isAbsolute(gamePath)) && 
-                (await invoke("check_game_path", { gamePath }))) {
-                await store.set("game-path", { value: gamePath });
+            // todo make sure game_path always ends without /
+            if (
+                (await isAbsolute(gamePath)) &&
+                (await invoke("check_game_path", { gamePath }))
+            ) {
+                await store.set("game-path", gamePath.trim() );
                 await store.save();
-                info="Guardado con éxito"
+                info = "Guardado con éxito";
             } else {
                 throw "Path incorrecto: " + gamePath;
             }
-            //await resolve("C:\\Users\\me\\docs\\file.txt");
+        } catch (e) {
+            info = String(e);
+        }
+    }
+
+    async function doSeeding() {
+        try {
+            await invoke("do_seeding");
+            info = "Seeded con éxito"
         } catch (e) {
             info = String(e);
         }
@@ -32,8 +43,8 @@
 
     onMount(async () => {
         store = await load("store.json", { autoSave: false });
-        let gamePathStore = await store.get<{ value: string }>("game-path");
-        gamePath = gamePathStore ? gamePathStore.value : "";
+        let gamePathStore = await store.get<string>("game-path");
+        gamePath = gamePathStore ?? "";
     });
 </script>
 
@@ -42,13 +53,16 @@
     <p class="error"><button onclick={cleanErrorBox}>{info}</button></p>
 {/if}
 <form onsubmit={saveGamePath}>
-    <label for="game-path">Game Path</label>
+    <h2><label for="game-path">Game Path</label></h2>
     <input id="game-path" type="text" bind:value={gamePath} />
     <button type="submit">Save</button>
 </form>
+<h2>Seeding</h2>
+<button onclick={doSeeding}>Seed again!</button>
 
 <style>
-    input{
+    input {
+        font-family: monospace;
         width: 100%;
     }
 </style>
