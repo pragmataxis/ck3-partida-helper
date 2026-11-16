@@ -8,6 +8,7 @@ use std::{
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod buildings;
+pub mod terrains;
 
 fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {
     let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));
@@ -42,8 +43,9 @@ enum JominiValue {
 /// Strips comments and whitespace and tokenizes the file:
 /// keys, values, operators (`=`, `<`, `>`, `<=`, `>=`, `!=`, `?=`) and `{` / `}`.
 fn tokenize(file_data: &str) -> Vec<String> {
+    let file_data = file_data.trim_start_matches('\u{feff}'); // Eliminando el inicio de file del BOM
     let mut tokens: Vec<String> = Vec::new();
-
+    
     // Por cada línea
     for line in file_data.lines() {
         // Strip comments from # to the end of the line
@@ -140,27 +142,67 @@ fn parse_block(tokens: &[String], mut pos: usize) -> (Vec<JominiNode>, usize) {
             .is_some_and(|op| OPERATORS.contains(&op.as_str()));
 
         // If the token next to the actual one is not an OPERATOR
-        // jumps over it and to the next one that will either be a KEY or a }
+        // inserts it with empty operator and value
         if !is_operator {
+            nodes.push(JominiNode {
+                key: key.clone(),
+                operator: String::new(),
+                value: JominiValue::Scalar(String::new()),
+            });
             pos += 1;
             continue;
         }
 
         let operator = tokens[pos + 1].clone();
 
-        // If the token next to the actual IS an OPERATOR (the token is a KEY)
-        // takes the next token to the OPERATOR, which is either a { or a VALUE
         // CAMBIO EN RUST!!! Si por lo que sea el VALUE no es { ni string (o sea, está vacío)
         // Rust no tiene undefined como TS, así que hay que explicitarle que devuelva un string vacío
         let next = tokens.get(pos + 2).map(String::as_str).unwrap_or("");
 
-        /* La otra opción es parar el parser cuando no encuentra un VALUE
-        pero en un principio no debería pasar nunca.
-        let Some(next) = tokens.get(pos + 2) else {
-            break;
-        };
-        */
+        // If the token next to the actual IS an OPERATOR (the token is a KEY)
+        // takes the next token to the OPERATOR, which is either a {, HSV or a VALUE
+        match next {
+            "hsv" | "rgb" => {
+                // colors have the formats of: "hsv {0.0 0.0 0.0 ...}" or "rgb { 225 35 40 }"
+                // pos = token = key = KEY
+                // pos+1 = OPERATOR
+                // pos+2 = next = hsv/rgb
+                // pos+3 = {
+                // pos+x = } (included!)
+                let mut hsv_last_pos = pos + 3;
+                loop {
+                    hsv_last_pos += 1;
+                    if tokens[hsv_last_pos] == "}" {
+                        break;
+                    }
+                }
+                nodes.push(JominiNode {
+                    key: key.clone(),
+                    operator,
+                    value: JominiValue::Scalar(tokens[pos + 2..(hsv_last_pos+1)].join(" ")),
+                });
+                pos = hsv_last_pos+1;
+            }
+            "{" => {
+                let (children, new_pos) = parse_block(tokens, pos + 3);
+                nodes.push(JominiNode {
+                    key: key.clone(),
+                    operator,
+                    value: JominiValue::Block(children),
+                });
+                pos = new_pos;
+            }
+            _ => {
+                nodes.push(JominiNode {
+                    key: key.clone(),
+                    operator,
+                    value: JominiValue::Scalar(next.to_string()),
+                });
+                pos += 3;
+            }
+        }
 
+        /*
         // pos = token = key = KEY
         // pos+1 = OPERATOR
         // pos+2 = { or VALUE
@@ -184,7 +226,7 @@ fn parse_block(tokens: &[String], mut pos: usize) -> (Vec<JominiNode>, usize) {
                 value: JominiValue::Scalar(next.to_string()),
             });
             pos += 3;
-        }
+        } */
     }
 
     (nodes, pos)

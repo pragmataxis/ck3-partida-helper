@@ -3,7 +3,7 @@ use std::path::Path;
 use tauri::{AppHandle};
 use tauri_plugin_store::StoreExt;
 
-use crate::seeder::buildings as BuildingSeeder;
+use crate::seeder::{buildings as BuildingSeeder, terrains as TerrainSeeder};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 // ? operator is shorthand for “if this is an Err, return early with that error
@@ -39,7 +39,8 @@ pub fn do_seeding(app: AppHandle) -> bool {
         .and_then(|v| v.as_str().map(String::from))
         .expect("Failed to get game-path from store");
 
-    BuildingSeeder::seed(app, game_path);
+    TerrainSeeder::seed(&app, &game_path);
+    BuildingSeeder::seed(&app, &game_path);
 
     return true;
 }
