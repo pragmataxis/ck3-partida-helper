@@ -1,6 +1,6 @@
 import { getDB } from "$lib/utils/db-connection";
 import { createRepository } from "./common/service";
-import type { Terrain } from "./Terrain";
+import type { Terrain } from "./seeds/Terrain";
 
 export interface Building extends Model {
   name: string;

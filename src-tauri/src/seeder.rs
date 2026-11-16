@@ -7,7 +7,6 @@ use std::{
 /// 1. Declare module in crate root (lib)
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
-pub mod buildings;
 pub mod terrains;
 
 fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {

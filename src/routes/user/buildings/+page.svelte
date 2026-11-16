@@ -7,7 +7,7 @@
     import {
         terrainService,
         type Terrain,
-    } from "$lib/components/modules/Terrain";
+    } from "$lib/components/modules/seeds/Terrain";
     import { onMount } from "svelte";
 
     let data = $state<BuildingData>({ terrains: [] });

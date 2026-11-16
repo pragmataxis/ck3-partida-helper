@@ -6,8 +6,7 @@ use tauri::{
 pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let data_menu = SubmenuBuilder::new(app, "Admin")
         .items(&[
-            &MenuItemBuilder::with_id("/admin/terrains", "Terrains").build(app)?,
-            &MenuItemBuilder::with_id("/admin/buildings", "Buildings").build(app)?,
+            &MenuItemBuilder::with_id("/seed/terrains", "Terrains").build(app)?,
         ])
         .build()?;
 

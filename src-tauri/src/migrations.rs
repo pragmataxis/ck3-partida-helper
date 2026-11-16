@@ -13,7 +13,7 @@ pub fn get_migrations() -> Vec<Migration> {
         Migration {
             version: 2,
             description: "create_seed_tables",
-            sql: include_str!("../migrations/seed-tables/001-buildings.sql"),
+            sql: include_str!("../migrations/seed-tables/001-terrains.sql"),
             kind: MigrationKind::Up,
         },
         // User tables
