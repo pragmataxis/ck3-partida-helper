@@ -1,26 +1,15 @@
 use std::path::{Path, PathBuf};
 
-use sqlx::{AssertSqlSafe, Pool, Sqlite, sqlite::SqlitePoolOptions};
-use tauri::{AppHandle, Manager};
+use sqlx::{AssertSqlSafe, Pool, Sqlite};
 
 use crate::seeder::jomini_parser;
 
 const TABLE: &str = "_terrains";
 
-pub async fn seed(app: &AppHandle, game_path: &String) {
-    // No sirve sqlite:partidahelper.db porque toma la ruta src-tauri/
-    let app_data_dir = app.path().app_data_dir().unwrap();
-    let db_path = app_data_dir.join("partidahelper.db");
-    println!("App path: {:?}", db_path); // DEBUG
-
-    let pool = SqlitePoolOptions::new()
-        .max_connections(5)
-        .connect(&db_path.to_str().unwrap())
-        .await
-        .expect("Error al conectar con la DB");
+pub async fn seed(pool: &Pool<Sqlite>, game_path: &String) {
 
     // Clean existing data to re-seed
-    delete_data(&pool).await;
+    delete_data(pool).await;
     
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("common").join("terrain_types");
@@ -29,7 +18,7 @@ pub async fn seed(app: &AppHandle, game_path: &String) {
 
     for filename in files {
         // tauri::async_runtime::block_on - runs a future to completion, o sea, evita que esta fn sea async pero no es necesario
-        process_file(&pool, gp_buf.join(filename)).await;
+        process_file(pool, gp_buf.join(filename)).await;
     }
 }
 
@@ -71,14 +60,3 @@ async fn delete_data(pool: &Pool<Sqlite>) {
         .await
         .expect("Error al eliminar terrenos");
 }
-
-/*
- * 
- async fn insert_data(pool: &Pool<Sqlite>, key: &String) {
-    sqlx::query("INSERT INTO _terrains(name) VALUES (?)")
-        .bind(key)
-        .execute(pool)
-        .await
-        .expect("Error al insertar terreno");
-}
- */

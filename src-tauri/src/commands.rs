@@ -1,10 +1,12 @@
 use std::path::Path;
 
-use tauri::{AppHandle};
+use sqlx::sqlite::SqlitePoolOptions;
+use tauri::{AppHandle, Manager};
 use tauri_plugin_store::StoreExt;
 
 use crate::seeder::{
-    terrains as TerrainSeeder
+    terrains as TerrainSeeder,
+    buildings_simple as BuildingsSimpleSeeder
 };
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -41,7 +43,19 @@ pub async fn do_seeding(app: AppHandle) -> bool {
         .and_then(|v| v.as_str().map(String::from))
         .expect("Failed to get game-path from store");
 
-    TerrainSeeder::seed(&app, &game_path).await;
+    // No sirve sqlite:partidahelper.db porque toma la ruta src-tauri/
+    let app_data_dir = app.path().app_data_dir().unwrap();
+    let db_path = app_data_dir.join("partidahelper.db");
+    println!("App path: {:?}", db_path); // DEBUG
+
+    let pool = SqlitePoolOptions::new()
+        .max_connections(5)
+        .connect(&db_path.to_str().unwrap())
+        .await
+        .expect("Error al conectar con la DB");
+
+    TerrainSeeder::seed(&pool, &game_path).await;
+    BuildingsSimpleSeeder::seed(&pool, &game_path).await;
 
     return true;
 }
