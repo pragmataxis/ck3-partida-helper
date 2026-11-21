@@ -8,7 +8,7 @@ use std::{
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod terrains;
-pub mod buildings_simple;
+pub mod districts;
 
 fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {
     let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));
@@ -60,6 +60,15 @@ fn get_block_value(node: &JominiNode) -> Vec<JominiNode> {
         JominiValue::Block(b) => b.clone(),
         _ => Vec::new(),
     };
+}
+
+/**
+ * Devuelve el Value del JominiNode con la key dada
+ * sabiendo que este es de tipo Scalar(String)
+ */
+fn get_child_value_string(nodes: &Vec<JominiNode>, child_key: &str) -> String {
+    get_scalar_value(nodes.iter().find(|c| c.key == child_key)
+        .expect(&format!("Unable to get child value of {}", child_key)))
 }
 
 /// Strips comments and whitespace and tokenizes the file:

@@ -10,6 +10,7 @@
     let gamePath = $state<string>("");
 
     async function saveGamePath() {
+        
         gamePath = gamePath ?? "";
         try {
             // todo make sure game_path always ends without /

@@ -6,7 +6,7 @@ use crate::seeder::jomini_parser;
 
 const TABLE: &str = "_terrains";
 
-pub async fn seed(pool: &Pool<Sqlite>, game_path: &String) {
+pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
 
     // Clean existing data to re-seed
     delete_data(pool).await;

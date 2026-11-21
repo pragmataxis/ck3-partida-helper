@@ -6,6 +6,9 @@ table {
         border-bottom: 1px solid black;
         width: 100%;
     }
+    tr:nth-child(even){
+        background-color: gainsboro;
+    }
 
     td {
         border: 1px solid black;

@@ -16,10 +16,11 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/seed-tables/001-terrains.sql"),
             kind: MigrationKind::Up,
         },
+        // Seed tables
         Migration {
             version: 3,
-            description: "create_seed_table-buildings_simple",
-            sql: include_str!("../migrations/seed-tables/002-buildings_simple.sql"),
+            description: "create_seed_district_tables",
+            sql: include_str!("../migrations/seed-tables/002-districts.sql"),
             kind: MigrationKind::Up,
         },
         // User tables

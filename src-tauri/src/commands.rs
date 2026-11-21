@@ -6,7 +6,7 @@ use tauri_plugin_store::StoreExt;
 
 use crate::seeder::{
     terrains as TerrainSeeder,
-    buildings_simple as BuildingsSimpleSeeder
+    districts as DistrictSeeder
 };
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -55,7 +55,7 @@ pub async fn do_seeding(app: AppHandle) -> bool {
         .expect("Error al conectar con la DB");
 
     TerrainSeeder::seed(&pool, &game_path).await;
-    BuildingsSimpleSeeder::seed(&pool, &game_path).await;
+    DistrictSeeder::seed(&pool, &game_path).await;
 
     return true;
 }
