@@ -6,6 +6,7 @@ use tauri_plugin_store::StoreExt;
 
 use crate::seeder::{
     terrains as TerrainSeeder,
+    buildings as BuildingSeeder,
     districts as DistrictSeeder
 };
 
@@ -55,6 +56,7 @@ pub async fn do_seeding(app: AppHandle) -> bool {
         .expect("Error al conectar con la DB");
 
     TerrainSeeder::seed(&pool, &game_path).await;
+    BuildingSeeder::seed(&pool, &game_path).await;
     DistrictSeeder::seed(&pool, &game_path).await;
 
     return true;

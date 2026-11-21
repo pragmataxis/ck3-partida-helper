@@ -3,12 +3,13 @@ use std::{
     path::PathBuf,
 };
 
+pub mod buildings;
+pub mod districts;
 /// In Rust, a file doesn’t become a module just by existing. You have to declare it with mod in its parent, then import it with use.
 /// 1. Declare module in crate root (lib)
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod terrains;
-pub mod districts;
 
 fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {
     let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));
@@ -64,11 +65,15 @@ fn get_block_value(node: &JominiNode) -> Vec<JominiNode> {
 
 /**
  * Devuelve el Value del JominiNode con la key dada
- * sabiendo que este es de tipo Scalar(String)
+ * sabiendo que este es de tipo Scalar(String).
+ * 
+ * Si no lo encuentra devuelve in String vacío
  */
 fn get_child_value_string(nodes: &Vec<JominiNode>, child_key: &str) -> String {
-    get_scalar_value(nodes.iter().find(|c| c.key == child_key)
-        .expect(&format!("Unable to get child value of {}", child_key)))
+    nodes.iter()
+        .find(|c| c.key == child_key)
+        .map(get_scalar_value)
+        .unwrap_or_default()
 }
 
 /// Strips comments and whitespace and tokenizes the file:
@@ -76,7 +81,7 @@ fn get_child_value_string(nodes: &Vec<JominiNode>, child_key: &str) -> String {
 fn tokenize(file_data: &str) -> Vec<String> {
     let file_data = file_data.trim_start_matches('\u{feff}'); // Eliminando el inicio de file del BOM
     let mut tokens: Vec<String> = Vec::new();
-    
+
     // Por cada línea
     for line in file_data.lines() {
         // Strip comments from # to the end of the line
@@ -210,9 +215,9 @@ fn parse_block(tokens: &[String], mut pos: usize) -> (Vec<JominiNode>, usize) {
                 nodes.push(JominiNode {
                     key: key.clone(),
                     operator,
-                    value: JominiValue::Scalar(tokens[pos + 2..(hsv_last_pos+1)].join(" ")),
+                    value: JominiValue::Scalar(tokens[pos + 2..(hsv_last_pos + 1)].join(" ")),
                 });
-                pos = hsv_last_pos+1;
+                pos = hsv_last_pos + 1;
             }
             "{" => {
                 let (children, new_pos) = parse_block(tokens, pos + 3);
