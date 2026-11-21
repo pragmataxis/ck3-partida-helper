@@ -5,6 +5,7 @@ use std::{
 
 pub mod buildings;
 pub mod districts;
+pub mod script_values;
 /// In Rust, a file doesn’t become a module just by existing. You have to declare it with mod in its parent, then import it with use.
 /// 1. Declare module in crate root (lib)
 /// 2. Declare submodules  (this file)
@@ -66,11 +67,12 @@ fn get_block_value(node: &JominiNode) -> Vec<JominiNode> {
 /**
  * Devuelve el Value del JominiNode con la key dada
  * sabiendo que este es de tipo Scalar(String).
- * 
+ *
  * Si no lo encuentra devuelve in String vacío
  */
 fn get_child_value_string(nodes: &Vec<JominiNode>, child_key: &str) -> String {
-    nodes.iter()
+    nodes
+        .iter()
         .find(|c| c.key == child_key)
         .map(get_scalar_value)
         .unwrap_or_default()
@@ -108,9 +110,14 @@ fn tokenize(file_data: &str) -> Vec<String> {
 
             // Por cada caracter de la línea (match es un switch aquí)
             match c {
-                // si es whitespace, lo descarta
-                // e inserta los caracteres que tenía guardados
-                c if c.is_whitespace() => flush(&mut word, &mut tokens),
+                // si el word empieza por '@' puede ser una key (sin espacios, se trata normal)
+                // o una operación matemática (entre @[ y ], necesita guardar los espacios),
+                // así que si es whitespace y el word no es una operación matemática,
+                // o lo es y ya se ha guardado completamente,
+                // descarta el espacio e inserta los caracteres que tenía guardados
+                c if c.is_whitespace() 
+                        && (!word.starts_with("@[") 
+                            || (word.starts_with("@[") && word.ends_with("]"))) => flush(&mut word, &mut tokens),
 
                 // si es {, } o =
                 // inserta los caracteres que tenía guardados

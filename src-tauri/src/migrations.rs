@@ -12,20 +12,24 @@ pub fn get_migrations() -> Vec<Migration> {
         // Seed tables
         Migration {
             version: 2,
+            description: "create_seed_common_tables",
+            sql: include_str!("../migrations/seed-tables/000-common.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 3,
             description: "create_seed_terrains_tables",
             sql: include_str!("../migrations/seed-tables/001-terrains.sql"),
             kind: MigrationKind::Up,
         },
-        // Seed tables
         Migration {
-            version: 3,
+            version: 4,
             description: "create_seed_buildings_tables",
             sql: include_str!("../migrations/seed-tables/002-buildings.sql"),
             kind: MigrationKind::Up,
         },
-        // Seed tables
         Migration {
-            version: 4,
+            version: 5,
             description: "create_seed_districts_tables",
             sql: include_str!("../migrations/seed-tables/003-districts.sql"),
             kind: MigrationKind::Up,

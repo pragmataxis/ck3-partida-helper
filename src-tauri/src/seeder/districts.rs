@@ -44,7 +44,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
         insert_data(pool, &record).await;
     }
 
-    println!("Insertado con éxito!")
+    println!("Districts insertados con éxito!")
 }
 
 async fn process_file(records: &mut Vec<District>, filepath: PathBuf) {
