@@ -85,10 +85,14 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
         .expect("Error reading buildings directory")
     {
         if let Ok(dir_entry) = dir_entry {
-            if dir_entry.path().file_name().unwrap().eq("99_background_graphics_buildings.txt") {
+            if dir_entry
+                .path()
+                .file_name()
+                .unwrap()
+                .eq("99_background_graphics_buildings.txt")
+            {
                 continue;
-            }
-            else if dir_entry.path().is_file() {
+            } else if dir_entry.path().is_file() {
                 process_file(&mut records, dir_entry.path()).await;
             } else {
                 for file in dir_entry
@@ -143,13 +147,21 @@ fn process_building(records: &mut Vec<Building>, building_node: JominiNode) {
     for node in &nodes {
         match true {
             _ if node.key.eq("triggered_name") => {
-                other_names.push(get_child_value_string(&nodes, "reference"));
+                other_names.push(get_child_value_string(&get_block_value(node), "reference"));
             }
-            _ if node.key.contains("cost") => {
+            _ if node.key.contains("cost_") => {
                 costs.push(Cost {
                     tipo: node.key.clone(),
                     value: get_scalar_value(node),
                 });
+            }
+            _ if node.key.eq("cost") => {
+                for cost in get_block_value(node) {
+                    costs.push(Cost {
+                        tipo: node.key.clone()+"_"+&cost.key,
+                        value: get_scalar_value(&cost),
+                    });
+                }
             }
             _ if node.key.contains("modifier") => {
                 process_modifier_group(&mut modifiers, node);

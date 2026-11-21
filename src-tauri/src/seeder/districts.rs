@@ -16,7 +16,7 @@ struct District {
     tipo: String,
     can_be_replaced: bool,
     buildings: Vec<DistrictBuilding>, // 1st level of all buildable buildings (not including primary)
-    can_construct: String,            // potential, failtures only and normal
+    can_construct: String,            // todo potential, failtures only and normal
 }
 
 #[derive(Debug)]
