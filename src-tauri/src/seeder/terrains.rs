@@ -28,7 +28,6 @@ async fn process_file(pool: &Pool<Sqlite>, filepath: PathBuf) {
     for node in nodes {
         let key = node.key;
         if !key.starts_with("@")  {
-            println!("{:?}", key);
             insert_data(pool, &key).await;
         }
     }

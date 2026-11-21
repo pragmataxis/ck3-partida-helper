@@ -122,8 +122,6 @@ async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) {
         .expect("Error al tomar la extensión del archivo")
         .eq("txt")
     {
-        println!("Processing file: {}", filepath.display());
-
         // Parse
         let file_buildings = jomini_parser(filepath);
 
@@ -244,8 +242,6 @@ fn process_modifier_group(
 
 // todo
 async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
-    println!("Inserting building: {}", record.name);
-
     let t_buildings_cols = T_COLS_BUILDINGS.join(", ");
     let t_building_costs_cols = T_COLS_BUILDING_COSTS.join(", ");
     let t_building_modifiers_cols = T_COLS_BUILDING_MODIFIERS.join(", ");

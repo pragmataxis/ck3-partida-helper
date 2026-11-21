@@ -20,7 +20,15 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("common").join("script_values");
 
-    let files = ["00_building_values.txt"];
+    let files = [
+        "00_building_values.txt",
+        "00_resource_building_values.txt",
+        "district_values.txt",
+        "regular_building_values.txt",
+        "gdp_trade_post_building_values.txt",
+        "00_tribal_resource_building_values.txt",
+        //"03_dlc_fp2_script_values.txt"
+    ];
 
     let mut records: Vec<ScriptValue> = Vec::new();
 
@@ -43,7 +51,8 @@ async fn process_file(records: &mut Vec<ScriptValue>, tipo: &str, filepath: Path
 
     // Process
     for script_value_node in file_script_values {
-        if script_value_node.key.starts_with("@") {
+        // Both @ and not @ keys must be saved, but only those whose value is not a block
+        if !get_scalar_value(&script_value_node).is_empty() {
             process_script_value(records, tipo, script_value_node);
         }
     }
@@ -52,33 +61,48 @@ async fn process_file(records: &mut Vec<ScriptValue>, tipo: &str, filepath: Path
 fn process_script_value(records: &mut Vec<ScriptValue>, tipo: &str, script_value_node: JominiNode) {
     let mut value: f64 = 0.0;
 
+    let name = script_value_node
+            .key
+            .strip_prefix("@")
+            .unwrap_or(&script_value_node.key)
+            .to_string();
+
+    // Si está duplicado (puede pasar porque uno tenga @ y otro no, como low_maa_damage_tier_1 = @low_maa_damage_tier_1)
+    // Sigue con el siguiente
+    if records.iter().find(|r| {r.name.eq(&name)}).is_some() {
+        return;
+    }
+
     let scalar = get_scalar_value(&script_value_node);
     value = scalar
         .parse::<f64>()
         .unwrap_or_else(|_e| calculate_value(&records, scalar));
 
+
     records.push(ScriptValue {
         tipo: String::from(tipo),
-        name: script_value_node
-            .key
-            .strip_prefix("@")
-            .unwrap_or(&script_value_node.key)
-            .to_string(),
+        name: name,
         value: value,
     });
 }
 
 const OPERATORS: [char; 4] = ['+', '-', '*', '/'];
 
-// values can be as simple as another string like @[normal_advantage_base]
-// a simple operation like @[normal_levy_tier_1 + normal_levy_scale_addition_per_tier]
-// or quadratic like @[cheap_cost_tier_2 + 3*3*cheap_cost_scale_addition_per_tier*building_cost_scaling_modifier_cheap + 0]
-// ↑ im gonna act as if these are split with spaces to indicate the order of calculation
+// values can be
+// - simple values like "-0.2"
+// - simple references like @low_maa_pursuit_tier_1
+// - one reference with brackets like @[normal_advantage_base]
+// - a simple operation like @[normal_levy_tier_1 + normal_levy_scale_addition_per_tier]
+// - a complex operation like @[cheap_cost_tier_2 + 3*3*cheap_cost_scale_addition_per_tier*building_cost_scaling_modifier_cheap + 0]
+//          ↑ im gonna act as if these are split with spaces to indicate the order of calculation
 fn calculate_value(records: &Vec<ScriptValue>, raw_scalar: String) -> f64 {
-    let scalar = raw_scalar
-        .trim()
-        .trim_start_matches("@[")
-        .trim_end_matches("]");
+    let scalar = if let Some(stripped) = raw_scalar.strip_prefix("@[") {
+        stripped.strip_suffix(']').unwrap_or(stripped)
+    } else if let Some(stripped) = raw_scalar.strip_prefix('@') {
+        stripped
+    } else {
+        &raw_scalar
+    };
 
     let tokens = scalar.split_whitespace();
 
@@ -90,7 +114,10 @@ fn calculate_value(records: &Vec<ScriptValue>, raw_scalar: String) -> f64 {
             next_operator = token
                 .parse()
                 .expect("No se ha podido convertir el token a operador");
-        } else if token.contains(OPERATORS) {
+        } 
+        // Cuidado! los valores float negativos también serían token.contains(OPERATORS)
+        // hace falta comprobar que no sea un valor f64
+        else if token.contains(OPERATORS) && token.parse::<f64>().is_err() {
             // por si cosas como 3*3*normal_cost_scale_addition_per_tier*building_cost_scaling_modifier_normal
             let mut calculated_token = 0.0;
             let mut next_calculated_operator = ' ';
