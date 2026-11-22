@@ -14,27 +14,48 @@ struct ScriptValue {
     value: f64,
 }
 
+#[derive(Debug, Clone)]
+struct ScriptValueFailed {
+    discarded_reason: String, // Reason it is discarded; if empty on trying again, tries again
+    tipo: String,
+    name: String,
+    value: String,
+}
+
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     delete_data(pool).await;
 
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("common").join("script_values");
 
-    let files = [
-        "00_building_values.txt",
-        "00_resource_building_values.txt",
-        "district_values.txt",
-        "regular_building_values.txt",
-        "gdp_trade_post_building_values.txt",
-        "00_tribal_resource_building_values.txt",
-        //"03_dlc_fp2_script_values.txt"
-    ];
-
     let mut records: Vec<ScriptValue> = Vec::new();
+    let mut failed_values: Vec<ScriptValueFailed> = Vec::new();
 
-    for filename in files {
-        let tipo = filename.strip_suffix(".txt").unwrap();
-        process_file(&mut records, tipo, gp_buf.join(filename)).await;
+    for dir_entry in gp_buf
+        .read_dir()
+        .expect("Error reading script values directory")
+    {
+        if let Ok(dir_entry) = dir_entry {
+            if dir_entry.path().is_file() {
+                failed_values.append(&mut process_file(&mut records, dir_entry.path()).await);
+            } else {
+                for file in dir_entry
+                    .path()
+                    .read_dir()
+                    .expect("Error reading buildings inside directory")
+                {
+                    if let Ok(file) = file {
+                        failed_values.append(&mut process_file(&mut records, file.path()).await);
+                    }
+                }
+            }
+        }
+    }
+
+    // Failed values conocidos:
+    // low_camp_temperament_value y high_camp_temperament_value tienen un valor raro
+    for failed_value in failed_values {
+        println!("Intentado pero NO encontrado: {}", &failed_value.name);
     }
 
     // Insertar cada script_value
@@ -45,45 +66,102 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     println!("Script values insertados con éxito");
 }
 
-async fn process_file(records: &mut Vec<ScriptValue>, tipo: &str, filepath: PathBuf) {
-    // Parse
-    let file_script_values = jomini_parser(filepath);
+async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<ScriptValueFailed> {
+    if filepath
+        .extension()
+        .expect("Error al tomar la extensión del archivo")
+        .eq("txt")
+    {
+        let try_later = &mut Vec::new();
 
-    // Process
-    for script_value_node in file_script_values {
-        // Both @ and not @ keys must be saved, but only those whose value is not a block
-        if !get_scalar_value(&script_value_node).is_empty() {
-            process_script_value(records, tipo, script_value_node);
+        // Parse
+        let file_script_values = jomini_parser(filepath.clone());
+
+        // Process
+        let tipo = filepath
+            .file_prefix()
+            .expect("Error al quitar la extensión de archivo")
+            .to_str()
+            .unwrap();
+        for script_value_node in file_script_values {
+            // Both @ and not @ keys must be saved, but only those whose value is not a block
+            if !get_scalar_value(&script_value_node).is_empty() {
+                process_script_value(records, try_later, tipo, script_value_node);
+            }
         }
+
+        // Tras leer todo el archivo, intenta insertarlos de nuevo, en caso de que ahora sí existan los sustitutos de sus valores
+        // Si lo consigue, los añade a records
+        // Si no, los añade a failed_values
+        let mut failed_values = Vec::new();
+        for again in try_later {
+            let value_again = calculate_value(records, again.value.clone());
+            if value_again.is_some() {
+                records.push(ScriptValue {
+                    tipo: again.tipo.clone(),
+                    name: again.name.clone(),
+                    value: value_again.unwrap(),
+                });
+            } else {
+                failed_values.push(again.clone());
+            }
+        }
+        return failed_values;
+    } else {
+        Vec::new()
     }
 }
 
-fn process_script_value(records: &mut Vec<ScriptValue>, tipo: &str, script_value_node: JominiNode) {
-    let mut value: f64 = 0.0;
-
+/**
+ * Procesa los valores que va encontrando.
+ * Si el procesado va bien los mete en records
+ * y si van mal, los guarda en try_later.
+ */
+fn process_script_value(
+    records: &mut Vec<ScriptValue>,
+    try_later: &mut Vec<ScriptValueFailed>,
+    tipo: &str,
+    script_value_node: JominiNode,
+) {
+    let value: Option<f64>;
     let name = script_value_node
-            .key
-            .strip_prefix("@")
-            .unwrap_or(&script_value_node.key)
-            .to_string();
+        .key
+        .strip_prefix("@")
+        .unwrap_or(&script_value_node.key)
+        .to_string();
 
     // Si está duplicado (puede pasar porque uno tenga @ y otro no, como low_maa_damage_tier_1 = @low_maa_damage_tier_1)
-    // Sigue con el siguiente
-    if records.iter().find(|r| {r.name.eq(&name)}).is_some() {
+    // Lo guarda como descartado y sigue con el siguiente
+    if records.iter().find(|r| r.name.eq(&name)).is_some() {
+        try_later.push(ScriptValueFailed {
+            discarded_reason: String::from("duplicated"),
+            tipo: tipo.to_string(),
+            name: name,
+            value: get_scalar_value(&script_value_node),
+        });
         return;
     }
 
     let scalar = get_scalar_value(&script_value_node);
     value = scalar
         .parse::<f64>()
-        .unwrap_or_else(|_e| calculate_value(&records, scalar));
+        .and_then(|p| Ok(Some(p)))
+        .unwrap_or_else(|_e| calculate_value(records, scalar.clone()));
 
-
-    records.push(ScriptValue {
-        tipo: String::from(tipo),
-        name: name,
-        value: value,
-    });
+    if value.is_some() {
+        records.push(ScriptValue {
+            tipo: String::from(tipo),
+            name: name,
+            value: value.unwrap(),
+        });
+    } else {
+        try_later.push(ScriptValueFailed {
+            discarded_reason: String::new(), // not discarded yet, will try again
+            tipo: tipo.to_string(),
+            name: name,
+            value: scalar,
+        });
+    }
 }
 
 const OPERATORS: [char; 4] = ['+', '-', '*', '/'];
@@ -95,7 +173,7 @@ const OPERATORS: [char; 4] = ['+', '-', '*', '/'];
 // - a simple operation like @[normal_levy_tier_1 + normal_levy_scale_addition_per_tier]
 // - a complex operation like @[cheap_cost_tier_2 + 3*3*cheap_cost_scale_addition_per_tier*building_cost_scaling_modifier_cheap + 0]
 //          ↑ im gonna act as if these are split with spaces to indicate the order of calculation
-fn calculate_value(records: &Vec<ScriptValue>, raw_scalar: String) -> f64 {
+fn calculate_value(records: &Vec<ScriptValue>, raw_scalar: String) -> Option<f64> {
     let scalar = if let Some(stripped) = raw_scalar.strip_prefix("@[") {
         stripped.strip_suffix(']').unwrap_or(stripped)
     } else if let Some(stripped) = raw_scalar.strip_prefix('@') {
@@ -114,7 +192,7 @@ fn calculate_value(records: &Vec<ScriptValue>, raw_scalar: String) -> f64 {
             next_operator = token
                 .parse()
                 .expect("No se ha podido convertir el token a operador");
-        } 
+        }
         // Cuidado! los valores float negativos también serían token.contains(OPERATORS)
         // hace falta comprobar que no sea un valor f64
         else if token.contains(OPERATORS) && token.parse::<f64>().is_err() {
@@ -124,43 +202,56 @@ fn calculate_value(records: &Vec<ScriptValue>, raw_scalar: String) -> f64 {
             for operation_token in token.split_inclusive(OPERATORS) {
                 if operation_token.contains(OPERATORS) {
                     if let Some((i, last)) = operation_token.char_indices().next_back() {
+                        let actual_value = get_actual_value(records, &operation_token[..i]);
+                        if actual_value.is_none() {
+                            return None;
+                        };
                         calculated_token = calculate(
                             next_calculated_operator,
                             calculated_token,
-                            get_actual_value(records, &operation_token[..i]),
+                            actual_value.unwrap(),
                         );
                         next_calculated_operator = last;
                     }
                 }
                 // El último token no tiene operator
                 else {
+                    let actual_value = get_actual_value(records, operation_token);
+                    if actual_value.is_none() {
+                        return None;
+                    };
                     calculated_token = calculate(
                         next_calculated_operator,
                         calculated_token,
-                        get_actual_value(records, operation_token),
+                        actual_value.unwrap(),
                     );
                 }
             }
             total = calculate(next_operator, total, calculated_token);
             // No se guarda next_operator porque se guarda en la iteración siguiente (es un token standalone)
         } else {
-            total = calculate(next_operator, total, get_actual_value(records, token));
+            let actual_value = get_actual_value(records, token);
+            if actual_value.is_none() {
+                return None;
+            };
+            total = calculate(next_operator, total, actual_value.unwrap());
             // No se guarda next_operator porque se guarda en la iteración siguiente (es un token standalone)
         }
     }
 
-    total
+    Some(total)
 }
 
-fn get_actual_value(records: &Vec<ScriptValue>, potential_key: &str) -> f64 {
-    if let Ok(value) = potential_key.parse::<f64>() {
-        value
-    } else {
-        records
+fn get_actual_value(records: &Vec<ScriptValue>, potential_key: &str) -> Option<f64> {
+    match true {
+        _ if let Ok(value) = potential_key.parse::<f64>() => Some(value),
+        _ if potential_key.eq("yes") => {
+            Some(1.0) // true
+        }
+        _ => records
             .iter()
             .find(|r| r.name == potential_key)
-            .expect(&format!("Error al buscar el valor de {}", &potential_key))
-            .value
+            .map(|r| r.value),
     }
 }
 
@@ -185,18 +276,24 @@ fn calculate(operator: char, total: f64, value: f64) -> f64 {
     }
 }
 
-// todo
+/**
+ * Si algún valor está repetido, lo ignora y sigue adelante.
+ */
 async fn insert_data(pool: &Pool<Sqlite>, record: &ScriptValue) {
-    let t_script_values_cols = T_COLS_SCRIPT_VALUES.join(", ");
-
-    let sql = format!("INSERT INTO {T_SCRIPT_VALUES}({t_script_values_cols}) VALUES (?, ?, ?)");
-    sqlx::query(AssertSqlSafe(sql))
-        .bind(&record.tipo)
-        .bind(&record.name)
-        .bind(&record.value)
-        .execute(pool)
-        .await
-        .expect("Error al insertar script value");
+    // No nos interesan los ai values, en un principio
+    if !&record.name.starts_with("ai_") {
+        let t_script_values_cols = T_COLS_SCRIPT_VALUES.join(", ");
+        let sql = format!("INSERT INTO {T_SCRIPT_VALUES}({t_script_values_cols}) VALUES (?, ?, ?)");
+        if let Err(e) = sqlx::query(AssertSqlSafe(sql))
+            .bind(&record.tipo)
+            .bind(&record.name)
+            .bind(&record.value)
+            .execute(pool)
+            .await
+        {
+            eprintln!("Failed to insert '{}': {}", &record.name, e);
+        }
+    }
 }
 
 async fn delete_data(pool: &Pool<Sqlite>) {
