@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { building } from "$app/env";
     import {
         buildingService,
         type Building,
@@ -72,7 +71,7 @@
             loading = true;
             groups = await buildingService.getGroup();
             buildings = await buildingService.get();
-            buildingService.fillBuildingsCosts(buildings);
+            await buildingService.fillBuildingsData(buildings);
         } catch (e) {
             error = String(e);
         } finally {
@@ -89,6 +88,7 @@
 {#if loading}
     <div>Loading...</div>
 {:else}
+    <button onclick={() => console.log(buildings.at(0))}>púlsame por favor</button>
     <div class="code">
         {#each groups as group}
             <div>
@@ -98,13 +98,22 @@
                         <div>
                             === {building.translated_name} ===
                         </div>
-                        <pre>
-{"{"}| class="mildtable plainlist"
-!Level
-!Cost
-!Construction time
-!Modifiers
-!Requirements</pre>
+                        <!-- Level | Cost | Construction time |                 Modifiers                               | Requirements -->
+                        <!-- Level | Cost | Construction time | Character | County | Duchy capital | Market | Province  | Requirements -->
+                        <pre>{"{"}| class="mildtable plainlist"
+! rowspan="2" |Level
+! rowspan="2" |Cost
+! rowspan="2" |Construction time
+! colspan="5" |Modifiers
+!Requirements
+|-
+!Character
+!County
+!Duchy capital
+!Market
+!Province
+!todo
+</pre>
                     {/if}
                     <!-- Si no tiene next building: es el último de una lista, o es único -->
                     {setNewBuilding(!building.next_building)}
@@ -113,9 +122,13 @@
                         <pre>|-
 |{building.translated_name ?? building.name}
 (other names?)
-|{#each building.costs as cost}{getBuildingCost(cost)}<br>{/each}
+|{#each building.costs as cost}{getBuildingCost(cost)}<br />{/each}
 |{getConstructionTime(building.construction_time)}
-|god help us with this
+|(Character)
+|(County)
+|(Duchy capital)
+|(Market)
+|(Province)
 |todo</pre>
                         {#if !building.next_building}
                             <pre>|{"}"}</pre>

@@ -11,6 +11,8 @@ export interface Building {
   garrison_reinforcement_factor: string
   // table costs
   costs: BuildingCost[]
+  // table modifiers
+  modifiers: BuildingModifierGroups[]
 }
 
 export interface BuildingCost {
@@ -18,7 +20,20 @@ export interface BuildingCost {
   value: string
 }
 
-export const buildingService = { get, getGroup, fillBuildingsCosts };
+// its kind of a table on its own
+// character | county | duchy capital | market | province
+export interface BuildingModifierGroups {
+  group: string,
+  modifiers: BuildingModifier[]
+}
+
+export interface BuildingModifier {
+  key: string,
+  value: string
+}
+
+
+export const buildingService = { get, getGroup, fillBuildingsData };
 
 async function getGroup(): Promise<Building[]> {
   const db = await getDB();
@@ -51,9 +66,10 @@ order by b.name
     `);
 }
 
-async function fillBuildingsCosts(buildings: Building[]) {
+async function fillBuildingsData(buildings: Building[]) {
   buildings.forEach(async b => {
     b.costs = await getCosts(b);
+    b.modifiers = await getModifiers(b);
   });
 }
 
@@ -71,4 +87,35 @@ from _building_costs bc
 left join _script_values sv on sv.name = bc.value
 where bc.building = '${building.name}'
     `);
+}
+
+async function getModifiers(building: Building) {
+  const db = await getDB();
+  let allModifiers = await db.select<{ tipo: string, modifier_key: string, modifier_value: string }[]>(
+    `
+select
+	bm.tipo,
+	bm.modifier_key,
+	CASE
+		WHEN sv.value IS NOT NULL THEN sv.value
+		ELSE bm.modifier_value
+	END as "modifier_value"
+from _building_modifiers bm
+inner join _script_values sv on bm.modifier_value = sv.name
+where bm.parameter_key = ''
+and bm.building = '${building.name}'
+order by bm.tipo, bm.modifier_key, "modifier_value"
+    `);
+
+  let modifiers: BuildingModifierGroups[] = [];
+  allModifiers.forEach(m => {
+    if (!modifiers.find(mod => mod.group === m.tipo)) {
+      modifiers.push({ group: m.tipo, modifiers: [] });
+    }
+    modifiers.find(mod => mod.group === m.tipo)?.modifiers.push({
+      key: m.modifier_key,
+      value: m.modifier_value
+    });
+  });
+  return modifiers;
 }
