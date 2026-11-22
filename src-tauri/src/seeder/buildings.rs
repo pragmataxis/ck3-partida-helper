@@ -7,15 +7,17 @@ use crate::seeder::{
 };
 
 const T_BUILDINGS: &str = "_buildings";
-const T_COLS_BUILDINGS: [&str; 7] = [
+const T_COLS_BUILDINGS: [&str; 6] = [
     "name",
-    "other_names",
     "construction_time",
     "district_level_requirement",
     "levy",
     "max_garrison",
     "garrison_reinforcement_factor",
 ];
+
+const T_BUILDING_NAMES: &str = "_building_names";
+const T_COLS_BUILDING_NAMES: [&str; 2] = ["base_name", "name"];
 
 const T_BUILDING_COSTS: &str = "_building_costs";
 const T_COLS_BUILDING_COSTS: [&str; 3] = ["building", "tipo", "value"];
@@ -251,13 +253,13 @@ fn process_modifier_group(
 // todo
 async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
     let t_buildings_cols = T_COLS_BUILDINGS.join(", ");
+    let t_building_names_cols = T_COLS_BUILDING_NAMES.join(", ");
     let t_building_costs_cols = T_COLS_BUILDING_COSTS.join(", ");
     let t_building_modifiers_cols = T_COLS_BUILDING_MODIFIERS.join(", ");
 
-    let sql = format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    let sql = format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?)");
     sqlx::query(AssertSqlSafe(sql))
         .bind(&record.name)
-        .bind(&record.other_names.join(","))
         .bind(&record.constrution_time)
         .bind(&record.district_level_requirement)
         .bind(&record.levy)
@@ -266,6 +268,19 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
         .execute(pool)
         .await
         .expect("Error al insertar building");
+
+    for name in &record.other_names{
+        // Todo lo suyo sería guardar los triggered_name por la razón con las que se triggean
+        let sql = format!("INSERT INTO {T_BUILDING_NAMES}({t_building_names_cols}) VALUES (?, ?)");
+        if let Err(e) = sqlx::query(AssertSqlSafe(sql))
+            .bind(&record.name)
+            .bind(name)
+            .execute(pool)
+            .await
+        {
+            eprintln!("Failed to insert '{}': {}", name, e);
+        }
+    }
 
     for cost in &record.costs {
         let sql =
@@ -311,6 +326,12 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
 }
 
 async fn delete_data(pool: &Pool<Sqlite>) {
+    let sql = format!("DELETE FROM {T_BUILDING_NAMES}");
+    sqlx::query(AssertSqlSafe(sql))
+        .execute(pool)
+        .await
+        .expect("Error al eliminar building names");
+
     let sql = format!("DELETE FROM {T_BUILDING_COSTS}");
     sqlx::query(AssertSqlSafe(sql))
         .execute(pool)
@@ -329,5 +350,3 @@ async fn delete_data(pool: &Pool<Sqlite>) {
         .await
         .expect("Error al eliminar buildings");
 }
-
-// todo: tomar texto de localización
