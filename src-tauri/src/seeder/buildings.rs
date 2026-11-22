@@ -145,7 +145,14 @@ fn process_building(records: &mut Vec<Building>, building_node: JominiNode) {
     for node in &nodes {
         match true {
             _ if node.key.eq("triggered_name") => {
-                other_names.push(get_child_value_string(&get_block_value(node), "reference"));
+                other_names.push(
+                    get_child_value_string(&get_block_value(node), "reference")
+                        .strip_prefix('"')
+                        .unwrap()
+                        .strip_suffix('"')
+                        .unwrap()
+                        .to_string()
+                );
             }
             _ if node.key.contains("cost_") => {
                 costs.push(Cost {
@@ -156,7 +163,7 @@ fn process_building(records: &mut Vec<Building>, building_node: JominiNode) {
             _ if node.key.eq("cost") => {
                 for cost in get_block_value(node) {
                     costs.push(Cost {
-                        tipo: node.key.clone()+"_"+&cost.key,
+                        tipo: node.key.clone() + "_" + &cost.key,
                         value: get_scalar_value(&cost),
                     });
                 }
