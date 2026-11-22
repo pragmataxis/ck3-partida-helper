@@ -11,6 +11,7 @@ pub mod script_values;
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod terrains;
+pub mod localization;
 
 fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {
     let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));

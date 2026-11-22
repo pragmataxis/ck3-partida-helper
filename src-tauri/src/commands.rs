@@ -5,10 +5,8 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_store::StoreExt;
 
 use crate::seeder::{
-    script_values as ScriptValueSeeder,
-    terrains as TerrainSeeder,
-    buildings as BuildingSeeder,
-    districts as DistrictSeeder
+    buildings as BuildingSeeder, districts as DistrictSeeder, localization as LocalizationSeeder,
+    script_values as ScriptValueSeeder, terrains as TerrainSeeder,
 };
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -56,10 +54,13 @@ pub async fn do_seeding(app: AppHandle) -> bool {
         .await
         .expect("Error al conectar con la DB");
 
+    LocalizationSeeder::seed(&pool, &game_path).await;
+    /*
     ScriptValueSeeder::seed(&pool, &game_path).await;
     TerrainSeeder::seed(&pool, &game_path).await;
     BuildingSeeder::seed(&pool, &game_path).await;
     DistrictSeeder::seed(&pool, &game_path).await;
+    */
 
     return true;
 }
