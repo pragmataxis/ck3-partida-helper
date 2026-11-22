@@ -23,6 +23,8 @@ struct ScriptValueFailed {
 }
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
+    println!("Seeding SCRIPT VALUES...");
+
     delete_data(pool).await;
 
     let gp = Path::new(&game_path);

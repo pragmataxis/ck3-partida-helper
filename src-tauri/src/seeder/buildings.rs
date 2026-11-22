@@ -73,6 +73,7 @@ struct Modifier {
 }
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
+    println!("Seeding BUILDINGS...");
     delete_data(pool).await;
 
     let gp = Path::new(&game_path);

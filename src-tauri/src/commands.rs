@@ -55,12 +55,12 @@ pub async fn do_seeding(app: AppHandle) -> bool {
         .expect("Error al conectar con la DB");
 
     LocalizationSeeder::seed(&pool, &game_path).await;
-    /*
     ScriptValueSeeder::seed(&pool, &game_path).await;
     TerrainSeeder::seed(&pool, &game_path).await;
     BuildingSeeder::seed(&pool, &game_path).await;
     DistrictSeeder::seed(&pool, &game_path).await;
-    */
+
+    println!("Seeding finalizado con éxito");
 
     return true;
 }

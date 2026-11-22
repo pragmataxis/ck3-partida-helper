@@ -15,20 +15,63 @@ struct Localization {
 }
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
+    println!("Seeding LOCALIZATION...");
+    
     // Clean existing data to re-seed
     delete_data(pool).await;
 
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("localization").join("english");
 
-    let files = ["buildings_l_english.yml"];
+    let files = [
+        "buildings_l_english.yml",
+        "holdings_l_english.yml",
+        "regular_buildings_l_english.yml",
+        "resource_buildings_l_english.yml",
+        "duchy_office_buildings_l_english.yml",
+        "duchy_special_districts_l_english.yml",
+        "great_district_buildings_l_english.yml",
+        "holding_district_buildings_l_english.yml",
+        "trade_post_buildings_l_english.yml"
+    ];
 
     let mut raw_localizations: Vec<Localization> = Vec::new();
 
     for filename in files {
         process_file(&mut raw_localizations, gp_buf.join(filename));
     }
+    for dlc_dir in gp_buf
+        .join("dlc")
+        .read_dir()
+        .expect("Error reading localization dlc directory")
+    {
+        if let Ok(dir_entry) = dlc_dir {
+            for dir_entry_dlc in dir_entry
+                .path()
+                .read_dir()
+                .expect("Error reading dir_entry")
+            {
+                if let Ok(dir_entry_dlc) = dir_entry_dlc {
+                    if dir_entry_dlc.path().is_file() {
+                        process_file(&mut raw_localizations, dir_entry_dlc.path());
+                    } else {
+                        for file in dir_entry_dlc
+                            .path()
+                            .read_dir()
+                            .expect("Error reading localization dlc inside directory")
+                        {
+                            if let Ok(file) = file {
+                                process_file(&mut raw_localizations, file.path());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
+    // todo - algunos quedan con placeholders porque claro, a la primera no están todos. hacerlo dos veces sería poco efectivo
+    // como son pocos lo voy a dejar así y meterlos a mano, pero lo suyo sería cambiarlo
     for loc in process_localizations(raw_localizations) {
         insert_data(pool, loc).await;
     }
@@ -87,7 +130,7 @@ fn process_localizations(raw: Vec<Localization>) -> Vec<Localization> {
                 if let Some(found) = raw.iter().find(|l| l.key.eq(key)) {
                     localizations.push(Localization {
                         key: raw_loc.key.clone(),
-                        value: beggining.to_string()+&found.value+&rest[end+1..],
+                        value: beggining.to_string() + &found.value + &rest[end + 1..],
                     });
                 }
                 // Si no, inserta el value original sin más

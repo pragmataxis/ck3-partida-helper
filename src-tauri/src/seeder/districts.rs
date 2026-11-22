@@ -26,6 +26,8 @@ struct DistrictBuilding {
 }
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
+    println!("Seeding DISTRICTS...");
+
     delete_data(pool).await;
 
     let gp = Path::new(&game_path);
