@@ -1,4 +1,6 @@
-use std::path::{Path, PathBuf};
+use std::
+    path::{Path, PathBuf}
+;
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite};
 
@@ -7,8 +9,10 @@ use crate::seeder::{
 };
 
 const T_BUILDINGS: &str = "_buildings";
-const T_COLS_BUILDINGS: [&str; 6] = [
+const T_COLS_BUILDINGS: [&str; 8] = [
+    "tipo",
     "name",
+    "next_building",
     "construction_time",
     "district_level_requirement",
     "levy",
@@ -34,7 +38,9 @@ const T_COLS_BUILDING_MODIFIERS: [&str; 6] = [
 
 #[derive(Debug)] // para debuggear con :?
 struct Building {
+    tipo: String,
     name: String,
+    next_building: String,
     other_names: Vec<String>,
     // General
     constrution_time: String, // int or named value
@@ -126,19 +132,24 @@ async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) {
         .eq("txt")
     {
         // Parse
-        let file_buildings = jomini_parser(filepath);
+        let file_buildings = jomini_parser(filepath.clone());
 
         // Process
+        let tipo = filepath
+            .file_prefix()
+            .expect("Error al quitar la extensión de archivo")
+            .to_str()
+            .unwrap();
         for building_node in file_buildings {
             if building_node.key.starts_with("@") {
                 continue;
             }
-            process_building(records, building_node)
+            process_building(records, tipo, building_node)
         }
     }
 }
 
-fn process_building(records: &mut Vec<Building>, building_node: JominiNode) {
+fn process_building(records: &mut Vec<Building>, tipo: &str, building_node: JominiNode) {
     let nodes = get_block_value(&building_node);
 
     let mut other_names = Vec::new();
@@ -154,7 +165,7 @@ fn process_building(records: &mut Vec<Building>, building_node: JominiNode) {
                         .unwrap()
                         .strip_suffix('"')
                         .unwrap()
-                        .to_string()
+                        .to_string(),
                 );
             }
             _ if node.key.contains("cost_") => {
@@ -180,7 +191,9 @@ fn process_building(records: &mut Vec<Building>, building_node: JominiNode) {
 
     // todo: almacenar sólo uno de cada tipo (o sea, si son varios niveles)
     records.push(Building {
+        tipo: tipo.to_string(),
         name: building_node.key,
+        next_building: get_child_value_string(&nodes, "next_building"),
         other_names: other_names,
         constrution_time: get_child_value_string(&nodes, "construction_time"),
         costs: costs,
@@ -257,9 +270,11 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
     let t_building_costs_cols = T_COLS_BUILDING_COSTS.join(", ");
     let t_building_modifiers_cols = T_COLS_BUILDING_MODIFIERS.join(", ");
 
-    let sql = format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?)");
+    let sql = format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
     sqlx::query(AssertSqlSafe(sql))
+        .bind(&record.tipo)
         .bind(&record.name)
+        .bind(&record.next_building)
         .bind(&record.constrution_time)
         .bind(&record.district_level_requirement)
         .bind(&record.levy)
@@ -269,7 +284,7 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
         .await
         .expect("Error al insertar building");
 
-    for name in &record.other_names{
+    for name in &record.other_names {
         // Todo lo suyo sería guardar los triggered_name por la razón con las que se triggean
         let sql = format!("INSERT INTO {T_BUILDING_NAMES}({t_building_names_cols}) VALUES (?, ?)");
         if let Err(e) = sqlx::query(AssertSqlSafe(sql))

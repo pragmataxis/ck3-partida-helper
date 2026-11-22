@@ -1,5 +1,7 @@
 CREATE TABLE _buildings (
+    tipo TEXT, -- para poder agruparlos
     "name" TEXT NOT NULL PRIMARY KEY,
+    next_building TEXT, --todo foreign key
     construction_time TEXT,
     district_level_requirement TEXT,
     -- Effects
