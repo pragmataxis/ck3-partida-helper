@@ -4,16 +4,22 @@ use tauri::{
 };
 
 pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
-    let data_menu = SubmenuBuilder::new(app, "Admin")
+    let admin_menu = SubmenuBuilder::new(app, "Admin")
         .items(&[
             &MenuItemBuilder::with_id("/seed/terrains", "Terrains").build(app)?,
+        ])
+        .build()?;
+    let generator_menu = SubmenuBuilder::new(app, "Generator")
+        .items(&[
+            &MenuItemBuilder::with_id("/generator/building_tables", "Building Tables").build(app)?,
         ])
         .build()?;
 
     // NOTE: On macOS, all top-level entries must be Submenus.
     MenuBuilder::new(app)
         .item(&MenuItemBuilder::with_id("/", "Dashboard").build(app)?)
-        .items(&[&data_menu])
+        .items(&[&admin_menu])
+        .items(&[&generator_menu])
         .item(&MenuItemBuilder::with_id("/options", "Options").build(app)?)
         /*
         .separator()

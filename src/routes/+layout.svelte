@@ -25,7 +25,7 @@
     <main>
         {@render children()}
     </main>
-    <footer>Footer</footer>
+    <footer></footer>
 </div>
 
 <style>
