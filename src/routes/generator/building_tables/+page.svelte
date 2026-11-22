@@ -3,6 +3,7 @@
     import {
         buildingService,
         type Building,
+        type BuildingCost,
     } from "$lib/components/modules/seeds/Building";
     import { onMount } from "svelte";
 
@@ -17,11 +18,30 @@
     let groups = $state<Building[]>([]);
     let buildings = $state<Building[]>([]);
     let error = $state("");
+    let loading = $state(false);
 
     // svelte-ignore non_reactive_update
     let newBuilding = true;
     function setNewBuilding(bool: boolean) {
         newBuilding = bool;
+    }
+
+    function getBuildingCost(cost: BuildingCost): string {
+        let symbol;
+        switch (cost.tipo) {
+            case "cost_gold":
+                symbol = "{{icon|gold}}";
+                break;
+            case "cost_prestige":
+                symbol = "{{icon|prestige}}";
+                break;
+            case "cost_piety":
+                symbol = "{{icon|piety}}";
+                break;
+            default:
+                symbol = "";
+        }
+        return `${symbol} ${parseInt(cost.value)}`;
     }
 
     function getConstructionTime(construction_time: string): string {
@@ -49,10 +69,14 @@
 
     onMount(async () => {
         try {
+            loading = true;
             groups = await buildingService.getGroup();
             buildings = await buildingService.get();
+            buildingService.fillBuildingsCosts(buildings);
         } catch (e) {
             error = String(e);
+        } finally {
+            loading = false;
         }
     });
 </script>
@@ -62,44 +86,53 @@
     <p style="color: red">{error}</p>
 {/if}
 
-<div class="code">
-    {#each groups as group}
-        <div>
-            == {group.tipo} ==
-            {#each getBuildingsByGroup(group.tipo) as building}
-                {#if newBuilding}
-                    <div>
-                        === {building.translated_name} ===
-                    </div>
-                {/if}
-                <!-- Si no tiene next building: es el último de una lista, o es único -->
-                {setNewBuilding(!building.next_building)}
-
-                <div>
-                    <pre> <!-- If not preformatted then shows up all in a single line and it doesnt work -->
+{#if loading}
+    <div>Loading...</div>
+{:else}
+    <div class="code">
+        {#each groups as group}
+            <div>
+                == {group.tipo} ==
+                {#each getBuildingsByGroup(group.tipo) as building}
+                    {#if newBuilding}
+                        <div>
+                            === {building.translated_name} ===
+                        </div>
+                        <pre>
 {"{"}| class="mildtable plainlist"
 !Level
 !Cost
 !Construction time
 !Modifiers
-!Requirements
-|-
+!Requirements</pre>
+                    {/if}
+                    <!-- Si no tiene next building: es el último de una lista, o es único -->
+                    {setNewBuilding(!building.next_building)}
+
+                    <div>
+                        <pre>|-
 |{building.translated_name ?? building.name}
 (other names?)
-|{icons.gold} amount
+|{#each building.costs as cost}{getBuildingCost(cost)}<br>{/each}
 |{getConstructionTime(building.construction_time)}
 |god help us with this
-|todo
-|{"}"}
-                    </pre>
-                </div>
-            {/each}
-        </div>
-        <br />
-    {/each}
-</div>
+|todo</pre>
+                        {#if !building.next_building}
+                            <pre>|{"}"}</pre>
+                        {/if}
+                    </div>
+                {/each}
+            </div>
+            <br />
+        {/each}
+    </div>
+{/if}
 
 <style>
+    pre {
+        margin: 0;
+        padding: 0;
+    }
     .code {
         font-family: monospace;
     }
