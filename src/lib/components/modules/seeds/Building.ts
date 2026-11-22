@@ -21,7 +21,8 @@ async function getGroup(): Promise<Building[]> {
 async function get(): Promise<Building[]> {
   const db = await getDB();
   return db.select<Building[]>(
-    `SELECT
+    `
+SELECT
       b.tipo,
       b.name,
       CASE
@@ -29,11 +30,16 @@ async function get(): Promise<Building[]> {
         ELSE lname.value
       END AS "translated_name",
       b.next_building,
-      b.construction_time,
+	  CASE
+        WHEN svct.value IS NULL THEN b.construction_time
+        ELSE svct.value
+      END AS "construction_time",
       b.levy,
       b.max_garrison,
       b.garrison_reinforcement_factor
 FROM _buildings b 
 LEFT JOIN _localization lname ON b.name = lname.key
-order by b.name`);
+LEFT JOIN _script_values svct ON b.construction_time = svct.name
+order by b.name
+    `);
 }
