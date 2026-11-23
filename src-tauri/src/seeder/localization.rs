@@ -28,6 +28,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     let files = [
         // Core
         "core_l_english.yml",
+        "game_concepts_l_english.yml",
         //"map_items_l_english.yml",
         // Localizaciones de buildings, districts y holdings
         "buildings_l_english.yml",
@@ -75,13 +76,24 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
         }
     }
 
+    // Localizaciones de modifiers
+    for dlc_dir in gp_buf
+        .join("modifiers")
+        .read_dir()
+        .expect("Error reading localization modifiers directory")
+    {
+        if let Ok(dir_entry) = dlc_dir {
+            process_file(&mut localizations, dir_entry.path());
+        }
+    }
+
     // Processes localizations that have keys inside - transforms them into its calculated values.
-    // Tries it ten times (does it super fast), unless it completes before
-    for r in 0..10 {
+    // Tries it thrice (it does it fast if requires more), unless it completes before
+    for r in 0..3 {
         let pending: Vec<usize> = localizations
             .iter()
             .enumerate()
-            .filter(|(_, l)| l.value.contains('$'))
+            .filter(|(_, l)| l.value.contains('$') || l.value.to_lowercase().contains("|e]"))
             .map(|(i, _)| i)
             .collect();
         if pending.is_empty() {
@@ -98,6 +110,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
         }
     }
 
+    println!("Insertando localizations (puede tardar un rato)...");
     for loc in localizations {
         insert_data(pool, loc).await;
     }
@@ -122,7 +135,7 @@ fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
         };
 
         // No nos interesan los valores de las descripciones, de momento
-        if key.to_lowercase().contains("_desc") || key.to_lowercase().contains(".desc"){
+        if key.to_lowercase().contains("_desc") || key.to_lowercase().contains(".desc") {
             continue;
         }
 
@@ -147,34 +160,102 @@ fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
 }
 
 /**
- * Procesa una localización: si la puede modificar, la devuelve;
+ * Procesa los keys ($key$ o [nombre|e/E]) de una localización: si la puede modificar, la devuelve;
  * si no, devuelve None.
  * Se asume que todas las localizaciones que entran tienen $
  */
-fn process_loc(localizations: &Vec<Localization>, loc: &Localization) -> Option<Localization> {
-    if let Some(start) = loc.value.find('$') {
-        // guarda lo anterior al $
-        let beggining = &loc.value[..start];
+fn process_loc(localizations: &Vec<Localization>, og_loc: &Localization) -> Option<Localization> {
+    let mut value = og_loc.value.clone();
 
-        let rest = &loc.value[start + 1..];
-        if let Some(end) = rest.find('$') {
-            let key = &rest[..end];
-            // Si encuentra el key, modifica el value original
-            // Si no, no hace nada, lo deja como está
-            if let Some(found) = localizations.iter().find(|l| l.key.eq(key)) {
-                let value = beggining.to_string() + &found.value + &rest[end + 1..];
-                return Some(Localization {
-                    key: key.to_string(),
-                    value: value,
-                });
-            }
-        } else {
-            panic!("Este loc tiene un value $ sin final! {:?}", loc);
-        }
+    value = replace_dollar_refs(&value, localizations);
+    value = replace_concepts(&value, localizations);
+
+    if value.eq(&og_loc.value) {
+        None
     } else {
-        panic!("Este loc no tiene un value con $! {:?}", loc);
+        Some(Localization {
+            key: og_loc.key.clone(),
+            value,
+        })
     }
-    None
+}
+
+/**
+ * Tries to modify all $keys$ with an actual value
+ */
+fn replace_dollar_refs(og_value: &str, localizations: &[Localization]) -> String {
+    let mut new_value = String::new();
+    let mut rest = og_value;
+
+    while let Some(start) = rest.find('$') {
+        new_value.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+
+        let Some(end) = after.find('$') else {
+            new_value.push_str(&rest[start..]);
+            return new_value;
+        };
+
+        let key = &after[..end];
+        match localizations.iter().find(|l| l.key == key) {
+            Some(found) => new_value.push_str(&found.value),
+            None => {
+                new_value.push('$');
+                new_value.push_str(key);
+                new_value.push('$');
+            }
+        }
+        rest = &after[end + 1..];
+    }
+
+    new_value.push_str(rest);
+    new_value
+}
+
+/**
+ * Tries to modify all [concept|e]/[concept|E] with actual values
+ */
+fn replace_concepts(input: &str, localizations: &[Localization]) -> String {
+    let mut new_value = String::new();
+    let mut rest = input;
+
+    while let Some(start) = rest.find('[') {
+        new_value.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+
+        // Si no encuentra el ] de cierre, simplemente devuelve el value como está
+        let Some(end) = after.find(']') else {
+            new_value.push_str(&rest[start..]);
+            return new_value;
+        };
+
+        let raw_key = &after[..end];
+        let token = &rest[start..start + end + 2]; // everything inside [asdf|e]
+
+        // Og remplazaba los lowercase como lowercase, pero de momento se va a hacer normal (queda bien)
+        let replacement = if let Some(key) = raw_key.strip_suffix("|e") {
+            //find_concept(key, localizations).map(|v| v.to_lowercase())
+            find_concept(key, localizations).map(|v| v.to_string())
+        } else if let Some(key) = raw_key.strip_suffix("|E") {
+            find_concept(key, localizations).map(|v| v.to_string())
+        } else {
+            None // vg. [name]
+        };
+
+        new_value.push_str(replacement.as_deref().unwrap_or(token));
+        rest = &after[end + 1..];
+    }
+
+    new_value.push_str(rest);
+    new_value
+}
+
+fn find_concept<'a>(key: &str, localizations: &'a [Localization]) -> Option<&'a str> {
+    let search = format!("game_concept_{}", key);
+    localizations
+        .iter()
+        .find(|l| l.key == search)
+        .map(|l| l.value.as_str())
 }
 
 async fn insert_data(pool: &Pool<Sqlite>, loc: Localization) {
