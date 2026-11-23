@@ -1,5 +1,6 @@
 use std::{
-    fs,
+    fs::{self, DirEntry},
+    io::Error,
     path::{Path, PathBuf},
 };
 
@@ -25,66 +26,11 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
 
     let mut localizations: Vec<Localization> = Vec::new();
 
-    let files = [
-        // Core
-        "core_l_english.yml",
-        "game_concepts_l_english.yml",
-        //"map_items_l_english.yml",
-        // Localizaciones de buildings, districts y holdings
-        "buildings_l_english.yml",
-        "holdings_l_english.yml",
-        "regular_buildings_l_english.yml",
-        "resource_buildings_l_english.yml",
-        "duchy_office_buildings_l_english.yml",
-        "duchy_special_districts_l_english.yml",
-        "great_district_buildings_l_english.yml",
-        "holding_district_buildings_l_english.yml",
-        "trade_post_buildings_l_english.yml",
-    ];
-    for filename in files {
-        process_file(&mut localizations, gp_buf.join(filename));
-    }
-
-    // Localizaciones de DLCs
-    for dlc_dir in gp_buf
-        .join("dlc")
+    for dir in gp_buf
         .read_dir()
-        .expect("Error reading localization dlc directory")
+        .expect("Error reading english localization directory")
     {
-        if let Ok(dir_entry) = dlc_dir {
-            for dir_entry_dlc in dir_entry
-                .path()
-                .read_dir()
-                .expect("Error reading dir_entry")
-            {
-                if let Ok(dir_entry_dlc) = dir_entry_dlc {
-                    if dir_entry_dlc.path().is_file() {
-                        process_file(&mut localizations, dir_entry_dlc.path());
-                    } else {
-                        for file in dir_entry_dlc
-                            .path()
-                            .read_dir()
-                            .expect("Error reading localization dlc inside directory")
-                        {
-                            if let Ok(file) = file {
-                                process_file(&mut localizations, file.path());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Localizaciones de modifiers
-    for dlc_dir in gp_buf
-        .join("modifiers")
-        .read_dir()
-        .expect("Error reading localization modifiers directory")
-    {
-        if let Ok(dir_entry) = dlc_dir {
-            process_file(&mut localizations, dir_entry.path());
-        }
+        process_dir(&mut localizations, dir);
     }
 
     // Processes localizations that have keys inside - transforms them into its calculated values.
@@ -116,6 +62,18 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     }
 
     println!("Localizations insertados con éxito!")
+}
+
+fn process_dir(localizations: &mut Vec<Localization>, dir: Result<DirEntry, Error>) {
+    if let Ok(dir) = dir {
+        if dir.path().is_file() {
+            process_file(localizations, dir.path());
+        } else {
+            for dir_entry in dir.path().read_dir().expect("Error reading directory") {
+                process_dir(localizations, dir_entry);
+            }
+        }
+    }
 }
 
 fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
