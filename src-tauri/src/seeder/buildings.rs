@@ -221,40 +221,52 @@ fn process_modifier_group(
     let terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
 
     let mut modifiers = Vec::new();
-    let mut parameter = Option::None;
-    let mut terrain = String::new();
+    let mut parameter: Option<Parameter> = Option::None;
 
-    for node in &get_block_value(modifier_group_node) {
-        match true {
-            _ if terrain_parameters.contains(&node.key.as_str()) => {
-                // Los parámetros de tipo terrain se añaden al key del grupo de modificadores (para que no de duplicado en la DB)
-                // Ejemplo completo:
-                // -terrain=desert-is_coastal=false-is_riverside=true
-                terrain.push_str(format!("-{}={}", node.key, get_scalar_value(node)).as_str());
+    // Si tiene algún modifier de terreno, crea el parámetro para después por filtrarlo en el match
+    let mg_nodes = &get_block_value(modifier_group_node);
+    if mg_nodes
+        .iter()
+        .any(|n| terrain_parameters.contains(&n.key.as_str()))
+    {
+        parameter = Some(Parameter {
+            key: "special".to_string(),
+            value: String::new(),
+        });
+    }
+    for node in mg_nodes {
+        if parameter.is_some()
+            && (terrain_parameters.contains(&node.key.as_str())
+                || normal_parameters.contains(&node.key.as_str()))
+        {
+            // Cuando hay parameter de tipo terrain se guardan todos juntos con la key "special"
+            // Ejemplo:
+            // -not_parameter=loquesea-terrain=desert-is_coastal=false
+            if let Some(p) = &mut parameter {
+                p.value
+                    .push_str(format!("-{}={}", node.key, get_scalar_value(node)).as_str());
             }
-            _ if normal_parameters.contains(&node.key.as_str()) => {
-                if parameter.is_some() {
-                    panic!(
-                        "Este grupo de modificadores tiene más de un parametro! {}",
-                        &modifier_group_node.key
-                    );
-                }
-                parameter = Some(Parameter {
-                    key: node.key.clone(),
-                    value: get_scalar_value(node),
-                })
+        } else if normal_parameters.contains(&node.key.as_str()) {
+            if parameter.is_some() {
+                panic!(
+                    "Este grupo de modificadores tiene más de un parametro! {}",
+                    &modifier_group_node.key
+                );
             }
-            _ => {
-                modifiers.push(Modifier {
-                    key: node.key.clone(),
-                    value: get_scalar_value(node),
-                });
-            }
+            parameter = Some(Parameter {
+                key: node.key.clone(),
+                value: get_scalar_value(node),
+            })
+        } else {
+            modifiers.push(Modifier {
+                key: node.key.clone(),
+                value: get_scalar_value(node),
+            });
         }
     }
 
     modifier_group.push(ModifierGroup {
-        tipo: modifier_group_node.key.clone() + &terrain,
+        tipo: modifier_group_node.key.clone(),
         parameter: parameter,
         modifiers: modifiers,
     });
