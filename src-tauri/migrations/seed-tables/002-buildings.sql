@@ -35,3 +35,5 @@ CREATE TABLE _building_modifiers (
     FOREIGN KEY (building) REFERENCES _buildings("name"),
     PRIMARY KEY (building, tipo, parameter_key, parameter_value, modifier_key)
 ) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_building_modifiers_filters ON _building_modifiers (building, parameter_key);

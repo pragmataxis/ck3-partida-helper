@@ -13,3 +13,4 @@ CREATE TABLE _district_buildings(
     PRIMARY KEY (district, building),
     FOREIGN KEY (district) REFERENCES _districts("name")
 )
+
