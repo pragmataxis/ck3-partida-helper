@@ -56,12 +56,24 @@ SELECT
         WHEN svct.value IS NULL THEN b.construction_time
         ELSE svct.value
       END AS "construction_time",
-      b.levy,
-      b.max_garrison,
-      b.garrison_reinforcement_factor
+	  CASE
+        WHEN svlevy.value IS NULL THEN b.levy
+        ELSE svlevy.value
+      END AS "levy",
+	  CASE
+        WHEN svMaxGar.value IS NULL THEN b.max_garrison
+        ELSE svMaxGar.value
+      END AS "max_garrison",
+	  CASE
+        WHEN svGarRF.value IS NULL THEN b.garrison_reinforcement_factor
+        ELSE svGarRF.value
+      END AS "garrison_reinforcement_factor"
 FROM _buildings b 
 LEFT JOIN _localization lname ON b.name = lname.key
 LEFT JOIN _script_values svct ON b.construction_time = svct.name
+LEFT JOIN _script_values svlevy ON b.levy = svlevy.name
+LEFT JOIN _script_values svMaxGar ON b.max_garrison = svMaxGar.name
+LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.name
 order by b.name
     `);
 }
@@ -89,7 +101,7 @@ where bc.building = '${building.name}'
     `);
 }
 
-async function getModifiers(building: Building) {
+async function getModifiers(building: Building): Promise<BuildingModifierGroups[]> {
   const db = await getDB();
   let allModifiers = await db.select<{ tipo: string, modifier_key: string, modifier_value: string }[]>(
     `

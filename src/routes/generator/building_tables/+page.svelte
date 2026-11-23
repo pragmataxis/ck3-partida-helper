@@ -3,16 +3,10 @@
         buildingService,
         type Building,
         type BuildingCost,
+        type BuildingModifierGroups,
     } from "$lib/components/modules/seeds/Building";
     import { onMount } from "svelte";
-
-    let icons = {
-        gold: "{{icon|gold}}",
-        control: "{{icon|control}}",
-    };
-    function setGood(data: any) {
-        return `{{green|${data}}`;
-    }
+    import { buildingTables } from "./buildingTables";
 
     let groups = $state<Building[]>([]);
     let buildings = $state<Building[]>([]);
@@ -23,43 +17,6 @@
     let newBuilding = true;
     function setNewBuilding(bool: boolean) {
         newBuilding = bool;
-    }
-
-    function getBuildingCost(cost: BuildingCost): string {
-        let symbol;
-        switch (cost.tipo) {
-            case "cost_gold":
-                symbol = "{{icon|gold}}";
-                break;
-            case "cost_prestige":
-                symbol = "{{icon|prestige}}";
-                break;
-            case "cost_piety":
-                symbol = "{{icon|piety}}";
-                break;
-            default:
-                symbol = "";
-        }
-        return `${symbol} ${parseInt(cost.value)}`;
-    }
-
-    function getConstructionTime(construction_time: string): string {
-        let days = parseFloat(construction_time);
-        if (days >= 365) {
-            let years = days / 365;
-            days = days % 365;
-            if (years > 1) {
-                return `${years} years` + (days ? `, ${days} days` : "");
-            } else {
-                return `${years} year` + (days ? `, ${days} days` : "");
-            }
-        } else if (days >= 30) {
-            let months = days / 30;
-            days = days % 30;
-            return `${months} months` + (days ? `, ${days} days` : "");
-        } else {
-            return `${days} days`;
-        }
     }
 
     function getBuildingsByGroup(group: string): Building[] {
@@ -98,17 +55,19 @@
                         <div>
                             === {building.translated_name} ===
                         </div>
-                        <!-- Level | Cost | Construction time |                 Modifiers                               | Requirements -->
-                        <!-- Level | Cost | Construction time | Character | County | Duchy capital | Market | Province  | Requirements -->
+                        <!-- Level | Cost | Construction time |                 Modifiers                                           | Requirements -->
+                        <!-- Level | Cost | Construction time | General | Character | County | Duchy capital | Market | Province  | Requirements -->
                         <pre>{"{"}| class="mildtable plainlist"
 ! rowspan="2" |Level
 ! rowspan="2" |Cost
 ! rowspan="2" |Construction time
-! colspan="5" |Modifiers
+! colspan="7" |Modifiers
 !Requirements
 |-
+!General
 !Character
 !County
+!County holder
 !Duchy capital
 !Market
 !Province
@@ -122,10 +81,12 @@
                         <pre>|-
 |{building.translated_name ?? building.name}
 (other names?)
-|{#each building.costs as cost}{getBuildingCost(cost)}<br />{/each}
-|{getConstructionTime(building.construction_time)}
-|(Character)
+|{buildingTables.getBuildingCost(building.costs)}
+|{buildingTables.getConstructionTime(building.construction_time)}
+|{buildingTables.getGeneralModifiers(building)}
+|{buildingTables.getModifiers(building.modifiers, "character_modifier")}
 |(County)
+|(County holder)
 |(Duchy capital)
 |(Market)
 |(Province)
