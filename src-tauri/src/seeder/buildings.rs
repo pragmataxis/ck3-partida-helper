@@ -1,6 +1,4 @@
-use std::
-    path::{Path, PathBuf}
-;
+use std::path::{Path, PathBuf};
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite};
 
@@ -50,7 +48,7 @@ struct Building {
     levy: String,                          // int or named value
     max_garrison: String,                  // int or named value,
     garrison_reinforcement_factor: String, // float or named value
-    modifiers: Vec<ModifierGroup>,         // todo
+    modifiers: Vec<ModifierGroup>,
     // Limits
     can_construct: String, //todo
 }
@@ -189,7 +187,6 @@ fn process_building(records: &mut Vec<Building>, tipo: &str, building_node: Jomi
         }
     }
 
-    // todo: almacenar sólo uno de cada tipo (o sea, si son varios niveles)
     records.push(Building {
         tipo: tipo.to_string(),
         name: building_node.key,
@@ -263,14 +260,20 @@ fn process_modifier_group(
     });
 }
 
-// todo
+// Hay duplciados propios los archivos fuente (asumo que por error, listo los encontrados en la última vez que se ejecutó sin manejo de errores):
+// DUPLICADO: holding_buildings > 00_nomad_buildings > nomadic_camp_01 > province_culture_modifier > stationed_skirmishers_damage_mult = nomadic_cultural_maa_bonus_high_value
+// DUPLICADO: resource_district_buildings > cattle_district_buildings > cattle_resource_building_3 > provice_modifier > trade_good_cattle_production_add (tiene diferente value arriba y abajo, aunque creo que en definitiva apuntan a lo mismo)
+// DUPLICADO: special_buildings > 00_special_buildings > church_of_the_theotokos > cost_gold
+// DUPLICADO: special_buildings > 00_special_buildings > parthenon > cost_gold
+// DUPLICADO: tgp_great_project_buildings > mandala_capital_04 > character_modifier > diplomatic_range_mult (tiene dos valores distintos, dejo el primero)
 async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
     let t_buildings_cols = T_COLS_BUILDINGS.join(", ");
     let t_building_names_cols = T_COLS_BUILDING_NAMES.join(", ");
     let t_building_costs_cols = T_COLS_BUILDING_COSTS.join(", ");
     let t_building_modifiers_cols = T_COLS_BUILDING_MODIFIERS.join(", ");
 
-    let sql = format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    let sql =
+        format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
     sqlx::query(AssertSqlSafe(sql))
         .bind(&record.tipo)
         .bind(&record.name)
@@ -285,28 +288,30 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
         .expect("Error al insertar building");
 
     for name in &record.other_names {
-        // Todo lo suyo sería guardar los triggered_name por la razón con las que se triggean
         let sql = format!("INSERT INTO {T_BUILDING_NAMES}({t_building_names_cols}) VALUES (?, ?)");
-        if let Err(e) = sqlx::query(AssertSqlSafe(sql))
+        if let Err(_e) = sqlx::query(AssertSqlSafe(sql))
             .bind(&record.name)
             .bind(name)
             .execute(pool)
             .await
         {
-            eprintln!("Failed to insert '{}': {}", name, e);
+            // Do nothing (para no enguarrar el log) - todo lo suyo sería guardar los triggered_name por la razón con las que se triggean
+            //eprintln!("Failed to insert '{}': {}", name, e);
         }
     }
 
     for cost in &record.costs {
         let sql =
             format!("INSERT INTO {T_BUILDING_COSTS}({t_building_costs_cols}) VALUES (?, ?, ?)");
-        sqlx::query(AssertSqlSafe(sql))
+        if let Err(e) = sqlx::query(AssertSqlSafe(sql))
             .bind(&record.name)
             .bind(&cost.tipo)
             .bind(&cost.value)
             .execute(pool)
             .await
-            .expect("Error al insertar costs de building");
+        {
+            eprintln!("Failed to insert '{:?}': {}", cost, e);
+        }
     }
 
     for modifier_group in &record.modifiers {
@@ -317,16 +322,10 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
             parameter_value = parameter.value.clone();
         }
 
-        // Errores conocidos en los archivos fuente (reparar tras ejecutar todo esto):
-        // DUPLICADO: holding_buildings > 00_nomad_buildings > nomadic_camp_01 > province_culture_modifier > stationed_skirmishers_damage_mult = nomadic_cultural_maa_bonus_high_value
-        // DUPLICADO: resource_district_buildings > cattle_district_buildings > cattle_resource_building_3 > provice_modifier > trade_good_cattle_production_add (tiene diferente value arriba y abajo, aunque creo que en definitiva apuntan a lo mismo)
-        // DUPLICADO: special_buildings > 00_special_buildings > church_of_the_theotokos > cost_gold
-        // DUPLICADO: special_buildings > 00_special_buildings > parthenon > cost_gold
-        // DUPLICADO: tgp_great_project_buildings > mandala_capital_04 > character_modifier > diplomatic_range_mult (tiene dos valores distintos, dejo el primero)
         for modifier in &modifier_group.modifiers {
             let sql =
                 format!("INSERT INTO {T_BUILDING_MODIFIERS}({t_building_modifiers_cols}) VALUES (?, ?, ?, ?, ?, ?)");
-            sqlx::query(AssertSqlSafe(sql))
+            if let Err(e) = sqlx::query(AssertSqlSafe(sql))
                 .bind(&record.name)
                 .bind(&modifier_group.tipo)
                 .bind(&parameter_key)
@@ -335,7 +334,9 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
                 .bind(&modifier.value)
                 .execute(pool)
                 .await
-                .expect("Error al insertar modifiers de building");
+            {
+                eprintln!("Failed to insert '{}': {}", &modifier.key, e);
+            }
         }
     }
 }

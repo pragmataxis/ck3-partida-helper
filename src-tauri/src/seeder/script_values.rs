@@ -92,7 +92,7 @@ async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<
             }
         }
 
-        // Tras leer todo el archivo, intenta insertarlos de nuevo, en caso de que ahora sí existan los sustitutos de sus valores
+        // Tras leer el archivo completo, intenta insertarlos de nuevo, en caso de que ahora sí existan los sustitutos de sus valores
         // Si lo consigue, los añade a records
         // Si no, los añade a failed_values
         let mut failed_values = Vec::new();
@@ -286,14 +286,15 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &ScriptValue) {
     if !&record.name.starts_with("ai_") {
         let t_script_values_cols = T_COLS_SCRIPT_VALUES.join(", ");
         let sql = format!("INSERT INTO {T_SCRIPT_VALUES}({t_script_values_cols}) VALUES (?, ?, ?)");
-        if let Err(e) = sqlx::query(AssertSqlSafe(sql))
+        if let Err(_e) = sqlx::query(AssertSqlSafe(sql))
             .bind(&record.tipo)
             .bind(&record.name)
             .bind(&record.value)
             .execute(pool)
             .await
         {
-            eprintln!("Failed to insert '{}': {}", &record.name, e);
+            // Do nothing - que haya keys repetidas es lo esperable. 
+            // eprintln!("Failed to insert '{}': {}", &record.name, e);
         }
     }
 }
@@ -305,5 +306,3 @@ async fn delete_data(pool: &Pool<Sqlite>) {
         .await
         .expect("Error al eliminar script values");
 }
-
-// todo: tomar texto de localización

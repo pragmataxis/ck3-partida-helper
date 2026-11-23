@@ -98,8 +98,6 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
         }
     }
 
-    // todo - algunos quedan con placeholders porque claro, a la primera no están todos. hacerlo dos veces sería poco efectivo
-    // como son pocos lo voy a dejar así y meterlos a mano, pero lo suyo sería cambiarlo
     for loc in localizations {
         insert_data(pool, loc).await;
     }
