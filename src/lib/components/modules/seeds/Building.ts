@@ -29,6 +29,7 @@ export interface BuildingModifierGroups {
 
 export interface BuildingModifier {
   key: string,
+  keyText: string,
   value: string
 }
 
@@ -103,22 +104,38 @@ where bc.building = '${building.name}'
 
 async function getModifiers(building: Building): Promise<BuildingModifierGroups[]> {
   const db = await getDB();
-  let allModifiers = await db.select<{ tipo: string, modifier_key: string, modifier_value: string }[]>(
+  let allModifiers = await db.select<{ tipo: string, modifier_key: string, modifier_value: string, modifier_text: string }[]>(
     `
 select
 	bm.tipo,
 	bm.modifier_key,
+	(select
+		l.value
+	from _localization l
+	where lower(l.key) = lower(bm.modifier_key)
+        or lower(l.key) = 'mod_' || lower(bm.modifier_key)
+        or lower(l.key) = lower(bm.trimmed_value)
+        or lower(l.key) = 'mod_' || lower(bm.trimmed_value)
+	) as modifier_text,
+	COALESCE(sv.value, bm.modifier_value) as modifier_value
+from 
+-- Inner query for trimmed_value to exist
+(select 
+	*,
 	CASE
-		WHEN sv.value IS NOT NULL THEN sv.value
-		ELSE bm.modifier_value
-	END as "modifier_value"
-from _building_modifiers bm
-inner join _script_values sv on bm.modifier_value = sv.name
-where bm.parameter_key = ''
-and bm.building = '${building.name}'
-order by bm.tipo, bm.modifier_key, "modifier_value"
+		WHEN substr(inner_bm.modifier_key, -4) = '_add'
+			THEN substr(inner_bm.modifier_key, 1, length(inner_bm.modifier_key) - 4)
+			ELSE inner_bm.modifier_key
+		END AS trimmed_value
+	from _building_modifiers inner_bm
+	where inner_bm.parameter_key = '' 
+		and inner_bm.building = '${building.name}'
+) bm
+left join _script_values sv on bm.modifier_value = sv.name
+order by bm.tipo, bm.modifier_key, "modifier_value";
     `);
 
+  console.log(allModifiers)
   let modifiers: BuildingModifierGroups[] = [];
   allModifiers.forEach(m => {
     if (!modifiers.find(mod => mod.group === m.tipo)) {
@@ -126,6 +143,7 @@ order by bm.tipo, bm.modifier_key, "modifier_value"
     }
     modifiers.find(mod => mod.group === m.tipo)?.modifiers.push({
       key: m.modifier_key,
+      keyText: m.modifier_text,
       value: m.modifier_value
     });
   });
