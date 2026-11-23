@@ -16,14 +16,20 @@ struct Localization {
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     println!("Seeding LOCALIZATION...");
-    
+
     // Clean existing data to re-seed
     delete_data(pool).await;
 
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("localization").join("english");
 
+    let mut localizations: Vec<Localization> = Vec::new();
+
     let files = [
+        // Core
+        "core_l_english.yml",
+        //"map_items_l_english.yml",
+        // Localizaciones de buildings, districts y holdings
         "buildings_l_english.yml",
         "holdings_l_english.yml",
         "regular_buildings_l_english.yml",
@@ -32,14 +38,13 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
         "duchy_special_districts_l_english.yml",
         "great_district_buildings_l_english.yml",
         "holding_district_buildings_l_english.yml",
-        "trade_post_buildings_l_english.yml"
+        "trade_post_buildings_l_english.yml",
     ];
-
-    let mut raw_localizations: Vec<Localization> = Vec::new();
-
     for filename in files {
-        process_file(&mut raw_localizations, gp_buf.join(filename));
+        process_file(&mut localizations, gp_buf.join(filename));
     }
+
+    // Localizaciones de DLCs
     for dlc_dir in gp_buf
         .join("dlc")
         .read_dir()
@@ -53,7 +58,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
             {
                 if let Ok(dir_entry_dlc) = dir_entry_dlc {
                     if dir_entry_dlc.path().is_file() {
-                        process_file(&mut raw_localizations, dir_entry_dlc.path());
+                        process_file(&mut localizations, dir_entry_dlc.path());
                     } else {
                         for file in dir_entry_dlc
                             .path()
@@ -61,7 +66,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
                             .expect("Error reading localization dlc inside directory")
                         {
                             if let Ok(file) = file {
-                                process_file(&mut raw_localizations, file.path());
+                                process_file(&mut localizations, file.path());
                             }
                         }
                     }
@@ -70,9 +75,32 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
         }
     }
 
+    // Processes localizations that have keys inside - transforms them into its calculated values.
+    // Tries it ten times (does it super fast), unless it completes before
+    for r in 0..10 {
+        let pending: Vec<usize> = localizations
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| l.value.contains('$'))
+            .map(|(i, _)| i)
+            .collect();
+        if pending.is_empty() {
+            println!("All localizations processed!");
+            break;
+        }
+
+        println!("Processing pending localizations, round {}", r);
+
+        for i in pending {
+            if let Some(processed) = process_loc(&localizations, &localizations[i]) {
+                localizations[i].value = processed.value;
+            }
+        }
+    }
+
     // todo - algunos quedan con placeholders porque claro, a la primera no están todos. hacerlo dos veces sería poco efectivo
     // como son pocos lo voy a dejar así y meterlos a mano, pero lo suyo sería cambiarlo
-    for loc in process_localizations(raw_localizations) {
+    for loc in localizations {
         insert_data(pool, loc).await;
     }
 
@@ -95,6 +123,11 @@ fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
             continue;
         };
 
+        // No nos interesan los valores de las descripciones, de momento
+        if key.to_lowercase().contains("_desc") || key.to_lowercase().contains(".desc"){
+            continue;
+        }
+
         // rest trim the number
         let mut rest = rest.trim_start_matches(|c: char| c.is_ascii_digit()).trim();
         // if header (l_english:) rest will be empty, so jumps over it
@@ -115,36 +148,35 @@ fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
     }
 }
 
-fn process_localizations(raw: Vec<Localization>) -> Vec<Localization> {
-    let mut localizations = Vec::new();
-    for raw_loc in &raw {
-        // Si encuentra un $ en el value
-        if let Some(start) = raw_loc.value.find('$') {
-            // guarda lo anterior al $
-            let beggining = &raw_loc.value[..start];
+/**
+ * Procesa una localización: si la puede modificar, la devuelve;
+ * si no, devuelve None.
+ * Se asume que todas las localizaciones que entran tienen $
+ */
+fn process_loc(localizations: &Vec<Localization>, loc: &Localization) -> Option<Localization> {
+    if let Some(start) = loc.value.find('$') {
+        // guarda lo anterior al $
+        let beggining = &loc.value[..start];
 
-            let rest = &raw_loc.value[start + 1..];
-            if let Some(end) = rest.find('$') {
-                let key = &rest[..end];
-                // Si encuentra el key, modifica el value original y lo inserta
-                if let Some(found) = raw.iter().find(|l| l.key.eq(key)) {
-                    localizations.push(Localization {
-                        key: raw_loc.key.clone(),
-                        value: beggining.to_string() + &found.value + &rest[end + 1..],
-                    });
-                }
-                // Si no, inserta el value original sin más
-                else {
-                    localizations.push(raw_loc.clone());
-                }
-            } else {
-                panic!("Este loc tiene un value con $ sin final! {:?}", raw_loc);
+        let rest = &loc.value[start + 1..];
+        if let Some(end) = rest.find('$') {
+            let key = &rest[..end];
+            // Si encuentra el key, modifica el value original
+            // Si no, no hace nada, lo deja como está
+            if let Some(found) = localizations.iter().find(|l| l.key.eq(key)) {
+                let value = beggining.to_string() + &found.value + &rest[end + 1..];
+                return Some(Localization {
+                    key: key.to_string(),
+                    value: value,
+                });
             }
         } else {
-            localizations.push(raw_loc.clone());
+            panic!("Este loc tiene un value $ sin final! {:?}", loc);
         }
+    } else {
+        panic!("Este loc no tiene un value con $! {:?}", loc);
     }
-    localizations
+    None
 }
 
 async fn insert_data(pool: &Pool<Sqlite>, loc: Localization) {
