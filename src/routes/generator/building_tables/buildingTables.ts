@@ -26,14 +26,14 @@ function getBuildingCosts(costs: BuildingCost[]): string {
 
 function getGeneralModifiers(building: Building): string {
     let modifiers = "";
-    modifiers += building.levy ? `{{icon|levies}} ${setGood(parseInt(building.levy))} Levies\n` : "";
-    modifiers += building.max_garrison ? `{{icon|garrison}} ${setGood(parseInt(building.max_garrison))} Garrison\n` : "";
-    modifiers += building.garrison_reinforcement_factor ? `{{icon|garrison}} ${setGood(Math.trunc(parseFloat(building.garrison_reinforcement_factor) * 100))}% Garrison reinforcement rate\n` : "";
-    return modifiers.trim();
+    modifiers += building.levy ? `\n*{{icon|levies}} ${setGood(parseInt(building.levy))} Levies` : "";
+    modifiers += building.max_garrison ? `\n*{{icon|garrison}} ${setGood(parseInt(building.max_garrison))} Garrison` : "";
+    modifiers += building.garrison_reinforcement_factor ? `\n*{{icon|garrison}} ${setGood(round(building.garrison_reinforcement_factor)+'%')} Garrison reinforcement rate` : "";
+    return modifiers;
 }
 
 function getConstructionTime(construction_time: string): string {
-    let days = parseFloat(construction_time);
+    let days = parseInt(construction_time);
     if (days >= 365) {
         let years = days / 365;
         days = days % 365;
@@ -53,15 +53,35 @@ function getConstructionTime(construction_time: string): string {
 
 function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string): string {
     let modifiers = groupedModifiers?.find(gm => gm.group === group)?.modifiers;
-    let list = "";
+    let listed = "";
     modifiers?.forEach(m => {
-        // oh dios mío de verdad se puede hacer. busca el modifier_key
-        // de cualquier modifier en los archivos del juego
-        // ESTÁN en localization/modifiers
+        let key = m.key;
+        let value = m.value;
+        // Si el key empieza por una letra (a veces empieza por @, [, etc), lo pone como key
+        if (m.keyText?.match(/^[a-zA-Z0-9]/)){
+            key = m.keyText
+        }
+        if (m.key.endsWith("_mult") || m.key.endsWith("_rate") || m.key.endsWith("_growth")){
+            value = `${round(value)*100}%`;
+        }
+        if (Number.isFinite(value)){
+            let cleaned = round(value);
+            if (cleaned > 0){
+                value = `+${cleaned}`;
+            } else {
+                value = `${cleaned}`;
+            }
+        }
+        // añadido el set good, no porque realmente sea set good, sino porque se joden las tablas cuando son números negativos
+        listed+=`\n*${setGood(value)} ${key}`;
     });
-    return list ?? `(${group})`;
+    return listed;
 }
 
 function setGood(data: any) {
     return `{{green|${data}}}`;
+}
+
+function round(value:string): number{
+    return Math.round(parseFloat(value) * 100) / 100;
 }

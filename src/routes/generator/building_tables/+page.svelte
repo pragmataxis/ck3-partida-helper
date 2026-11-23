@@ -1,9 +1,7 @@
 <script lang="ts">
     import {
         buildingService,
-        type Building,
-        type BuildingCost,
-        type BuildingModifierGroups,
+        type Building
     } from "$lib/components/modules/seeds/Building";
     import { onMount } from "svelte";
     import { buildingTables } from "./buildingTables";
@@ -66,8 +64,8 @@
 |-
 !General
 !Character
-!County
 !County holder
+!County
 !Duchy capital
 !Market
 !Province
@@ -80,16 +78,15 @@
                     <div>
                         <pre>|-
 |{building.translated_name ?? building.name}
-(other names?)
 |{buildingTables.getBuildingCost(building.costs)}
 |{buildingTables.getConstructionTime(building.construction_time)}
 |{buildingTables.getGeneralModifiers(building)}
-|{buildingTables.getModifiers(building.modifiers, "character_modifier")}
-|(County)
-|(County holder)
-|(Duchy capital)
-|(Market)
-|(Province)
+|{buildingTables.getModifiers(building.modifier_groups, "character_modifier")}
+|{buildingTables.getModifiers(building.modifier_groups, "county_holder_character_modifier")}
+|{buildingTables.getModifiers(building.modifier_groups, "county_modifier")}
+|{buildingTables.getModifiers(building.modifier_groups, "duchy_capital_county_modifier")}
+|{buildingTables.getModifiers(building.modifier_groups, "market_modifier")}
+|{buildingTables.getModifiers(building.modifier_groups, "province_modifier")}
 |todo</pre>
                         {#if !building.next_building}
                             <pre>|{"}"}</pre>

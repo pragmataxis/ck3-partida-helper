@@ -12,7 +12,7 @@ export interface Building {
   // table costs
   costs: BuildingCost[]
   // table modifiers
-  modifiers: BuildingModifierGroups[]
+  modifier_groups: BuildingModifierGroups[]
 }
 
 export interface BuildingCost {
@@ -82,7 +82,7 @@ order by b.name
 async function fillBuildingsData(buildings: Building[]) {
   buildings.forEach(async b => {
     b.costs = await getCosts(b);
-    b.modifiers = await getModifiers(b);
+    b.modifier_groups = await getModifiers(b);
   });
 }
 
@@ -114,8 +114,10 @@ select
 	from _localization l
 	where lower(l.key) = lower(bm.modifier_key)
         or lower(l.key) = 'mod_' || lower(bm.modifier_key)
+        or lower(l.key) = 'mod_' || lower(bm.modifier_key) || '_add'
         or lower(l.key) = lower(bm.trimmed_value)
         or lower(l.key) = 'mod_' || lower(bm.trimmed_value)
+        or lower(l.key) = 'mod_' || lower(bm.trimmed_value) || '_add'
 	) as modifier_text,
 	COALESCE(sv.value, bm.modifier_value) as modifier_value
 from 
@@ -134,8 +136,6 @@ from
 left join _script_values sv on bm.modifier_value = sv.name
 order by bm.tipo, bm.modifier_key, "modifier_value";
     `);
-
-  console.log(allModifiers)
   let modifiers: BuildingModifierGroups[] = [];
   allModifiers.forEach(m => {
     if (!modifiers.find(mod => mod.group === m.tipo)) {
