@@ -59,8 +59,35 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
         let key = m.key;
         let nValue: number;
         let tValue = '';
-        // El key debe empezar por una letra, @ (para símbolos) y contener sólo letras, números, espacios y ! (por los símbolos)
-        if (m.keyText?.match(/^@?[_a-zA-Z0-9! ]+$/)) {
+        // Si key empieza por símbolo (@)
+        if(m.keyText.startsWith("@")){
+            let symbol = m.keyText.substring(0, m.keyText.indexOf('!')+1);
+            let keyRest = m.keyText.substring(m.keyText.indexOf('!')+2); // +2 para quitar el espacio
+
+            switch (true){
+                case symbol.includes("wood"):
+                case symbol.includes("carpentry"):
+                    key = "{{icon|wood}} "+keyRest
+                    break;
+                case symbol.includes("stone"):
+                    key = "{{icon|stone}} "+keyRest
+                    break;
+                case symbol.includes("metal"):
+                    key = "{{icon|iron}} "+keyRest
+                    break;
+                case symbol.includes("cereal"):
+                    key = "{{icon|cereal}} "+keyRest
+                    break;
+                case symbol.includes("command"):
+                    key = "{{icon|advantage}} "+keyRest
+                    break;
+                    /*
+                default:
+                    key = keyRest
+                    */
+            }
+        }
+        else if (m.keyText?.match(/^[-a-zA-Z0-9 ]+$/)){
             key = m.keyText
         }
         nValue = parseFloat(m.value);
