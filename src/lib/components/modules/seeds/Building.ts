@@ -112,9 +112,11 @@ select
 	from _localization l
 	where lower(l.key) = lower(bm.modifier_key)
         or lower(l.key) = 'mod_' || lower(bm.modifier_key)
+        or lower(l.key) = 'mod_monthly_' || lower(bm.modifier_key)
         or lower(l.key) = 'mod_' || lower(bm.modifier_key) || '_add'
         or lower(l.key) = lower(bm.trimmed_value)
         or lower(l.key) = 'mod_' || lower(bm.trimmed_value)
+        or lower(l.key) = 'mod_monthly_' || lower(bm.trimmed_value)
         or lower(l.key) = 'mod_' || lower(bm.trimmed_value) || '_add'
 	) as modifier_text,
 	COALESCE(sv.value, bm.modifier_value) as modifier_value
