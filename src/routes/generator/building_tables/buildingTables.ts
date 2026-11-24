@@ -59,8 +59,8 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
         let key = m.key;
         let nValue: number;
         let tValue = '';
-        // Si el key empieza por una letra (a veces empieza por @, [, etc), lo pone como key
-        if (m.keyText?.match(/^[a-zA-Z0-9]/)) {
+        // El key debe empezar por una letra, @ (para símbolos) y contener sólo letras, números, espacios y ! (por los símbolos)
+        if (m.keyText?.match(/^@?[_a-zA-Z0-9! ]+$/)) {
             key = m.keyText
         }
         nValue = parseFloat(m.value);

@@ -118,7 +118,7 @@ fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
 }
 
 /**
- * Procesa los keys ($key$ o [nombre|e/E]) de una localización: si la puede modificar, la devuelve;
+ * Procesa los keys de una localización: si la puede modificar, la devuelve;
  * si no, devuelve None.
  * Se asume que todas las localizaciones que entran tienen $
  */
@@ -126,6 +126,8 @@ fn process_loc(localizations: &Vec<Localization>, og_loc: &Localization) -> Opti
     let mut value = og_loc.value.clone();
 
     value = replace_dollar_refs(&value, localizations);
+    value = replace_get_trade_good(&value, localizations, "[GetTradeGoodType('",  "').GetName]");
+    value = replace_get_trade_good(&value, localizations, "[GetTradeGoodCategory('",  "').GetName]");
     value = replace_concepts(&value, localizations);
 
     if value.eq(&og_loc.value) {
@@ -214,6 +216,39 @@ fn find_concept<'a>(key: &str, localizations: &'a [Localization]) -> Option<&'a 
         .iter()
         .find(|l| l.key == search)
         .map(|l| l.value.as_str())
+}
+
+/**
+ * Tries to modify all [GetTradeGoodType('trade_good_name').GetName] with actual values
+ */
+fn replace_get_trade_good(input: &str, localizations: &[Localization], prefix: &str, suffix: &str) -> String {
+    let mut new_value = String::new();
+    let mut rest = input;
+
+    while let Some(start) = rest.find(prefix) {
+        new_value.push_str(&rest[..start]);
+        let candidate = &rest[start..]; // [GetTradeGoodType('trade_good_wood').GetName] etc
+
+        // Si no encuentra ] de cierre, simplemente devuelve el value como está
+        let Some(end) = candidate.find(']') else {
+            new_value.push_str(candidate);
+            return new_value;
+        };
+
+        let token = &candidate[..=end]; // [GetTradeGoodType('trade_good_wood').GetName]
+
+        let replacement = token
+            .strip_prefix(prefix)
+            .and_then(|t| t.strip_suffix(suffix))// trade_good_wood
+            .and_then(|key| localizations.iter().find(|l| l.key == key))
+            .map(|l| l.value.as_str());
+
+        new_value.push_str(replacement.unwrap_or(token));
+        rest = &candidate[end + 1..];
+    }
+
+    new_value.push_str(rest);
+    new_value
 }
 
 async fn insert_data(pool: &Pool<Sqlite>, loc: Localization) {
