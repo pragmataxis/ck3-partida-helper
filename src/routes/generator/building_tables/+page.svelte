@@ -11,7 +11,18 @@
     let error = $state("");
 
     let loading = $state(false);
-    let selectedGroup = $state<Building>();
+    let selectedGroup = $state<Building>({
+        tipo: "00_border_forts_district_buildings",
+        name: "",
+        translated_name: "",
+        next_building: "",
+        construction_time: "",
+        levy: "",
+        max_garrison: "",
+        garrison_reinforcement_factor: "",
+        costs: [],
+        modifier_groups: []
+    });
     let group = $derived<Building[]>(
         getBuildingsByGroup(selectedGroup?.tipo ?? ""),
     );

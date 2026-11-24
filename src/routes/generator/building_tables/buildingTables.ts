@@ -17,7 +17,7 @@ function getBuildingCosts(costs: BuildingCost[]): string {
                 costsText += `\n*{{icon|piety}} ${parseInt(c.value)}`;
                 break;
             default:
-                // Do nothing
+            // Do nothing
         }
     });
 
@@ -28,11 +28,12 @@ function getGeneralModifiers(building: Building): string {
     let modifiers = "";
     modifiers += building.levy ? `\n*{{icon|levies}} ${setGood(parseInt(building.levy))} Levies` : "";
     modifiers += building.max_garrison ? `\n*{{icon|garrison}} ${setGood(parseInt(building.max_garrison))} Garrison` : "";
-    modifiers += building.garrison_reinforcement_factor ? `\n*{{icon|garrison}} ${setGood(round(building.garrison_reinforcement_factor)+'%')} Garrison reinforcement rate` : "";
+    modifiers += building.garrison_reinforcement_factor ? `\n*{{icon|garrison}} ${setGood(round(parseFloat(building.garrison_reinforcement_factor)) + '%')} Garrison reinforcement rate` : "";
     return modifiers;
 }
 
 function getConstructionTime(construction_time: string): string {
+    if (!construction_time) return '';
     let days = parseInt(construction_time);
     if (days >= 365) {
         let years = days / 365;
@@ -56,23 +57,26 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
     let listed = "";
     modifiers?.forEach(m => {
         let key = m.key;
-        let value = m.value;
+        let nValue: number;
+        let tValue = '';
         // Si el key empieza por una letra (a veces empieza por @, [, etc), lo pone como key
-        if (m.keyText?.match(/^[a-zA-Z0-9]/)){
+        if (m.keyText?.match(/^[a-zA-Z0-9]/)) {
             key = m.keyText
         }
-        if (m.key.endsWith("_mult") || m.key.endsWith("_rate") || m.key.endsWith("_growth") || m.key.endsWith("_factor")){
-            value = `${round(value)*100}%`;
+        nValue = parseFloat(m.value);
+        if (nValue > 0) {
+            tValue += '+'
         }
-        else if (Number.isFinite(m.value)){
-            if (parseFloat(value) > 0){
-                value = `+${round(value)}`;
-            } else {
-                value = `${round(value)}`;
-            }
+        if (m.key.endsWith("_mult") || m.key.endsWith("_rate") || m.key.endsWith("_growth") || m.key.endsWith("_factor") 
+            || m.key.endsWith("_time") || m.key.includes("monthly_control_change")) {
+            nValue = round(nValue) * 100;
+            tValue += `${nValue}%`;
+        }
+        else {
+            tValue += nValue;
         }
         // añadido el set good, no porque realmente sea set good, sino porque se joden las tablas cuando son números negativos
-        listed+=`\n*${setGood(value)} ${key}`;
+        listed += `\n*${setGood(tValue ?? m.value)} ${key}`;
     });
     return listed;
 }
@@ -81,6 +85,6 @@ function setGood(data: any) {
     return `{{green|${data}}}`;
 }
 
-function round(value:string): number{
-    return Math.round(parseFloat(value) * 100) / 100;
+function round(value: number): number {
+    return Math.round(value * 10000) / 10000;
 }
