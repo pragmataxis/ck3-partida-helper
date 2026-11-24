@@ -8,20 +8,20 @@ function getBuildingCosts(costs: BuildingCost[]): string {
     costs?.forEach(c => {
         switch (c.tipo) {
             case "cost_gold":
-                costsText += `{{icon|gold}} ${parseInt(c.value)}\n`;
+                costsText += `\n*{{icon|gold}} ${parseInt(c.value)}`;
                 break;
             case "cost_prestige":
-                costsText += `{{icon|prestige}} ${parseInt(c.value)}\n`;
+                costsText += `\n*{{icon|prestige}} ${parseInt(c.value)}`;
                 break;
             case "cost_piety":
-                costsText += `{{icon|piety}} ${parseInt(c.value)}\n`;
+                costsText += `\n*{{icon|piety}} ${parseInt(c.value)}`;
                 break;
             default:
                 // Do nothing
         }
     });
 
-    return costsText.trim();
+    return costsText;
 }
 
 function getGeneralModifiers(building: Building): string {
@@ -61,15 +61,14 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
         if (m.keyText?.match(/^[a-zA-Z0-9]/)){
             key = m.keyText
         }
-        if (m.key.endsWith("_mult") || m.key.endsWith("_rate") || m.key.endsWith("_growth")){
+        if (m.key.endsWith("_mult") || m.key.endsWith("_rate") || m.key.endsWith("_growth") || m.key.endsWith("_factor")){
             value = `${round(value)*100}%`;
         }
-        if (Number.isFinite(value)){
-            let cleaned = round(value);
-            if (cleaned > 0){
-                value = `+${cleaned}`;
+        else if (Number.isFinite(m.value)){
+            if (parseFloat(value) > 0){
+                value = `+${round(value)}`;
             } else {
-                value = `${cleaned}`;
+                value = `${round(value)}`;
             }
         }
         // añadido el set good, no porque realmente sea set good, sino porque se joden las tablas cuando son números negativos

@@ -33,7 +33,6 @@ export interface BuildingModifier {
   value: string
 }
 
-
 export const buildingService = { get, getGroup, fillBuildingsData };
 
 async function getGroup(): Promise<Building[]> {
@@ -75,7 +74,6 @@ LEFT JOIN _script_values svct ON b.construction_time = svct.name
 LEFT JOIN _script_values svlevy ON b.levy = svlevy.name
 LEFT JOIN _script_values svMaxGar ON b.max_garrison = svMaxGar.name
 LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.name
-order by b.name
     `);
 }
 

@@ -16,12 +16,6 @@
         getBuildingsByGroup(selectedGroup?.tipo ?? ""),
     );
 
-    // svelte-ignore non_reactive_update
-    let newBuilding = true;
-    function setNewBuilding(bool: boolean) {
-        newBuilding = bool;
-    }
-
     function getBuildingsByGroup(group: string): Building[] {
         return buildings.filter((b) => b.tipo === group);
     }
@@ -49,6 +43,9 @@
     <div>Loading...</div>
 {:else}
     <div>Select a group to load its buildings (total: {groups.length})</div>
+    <button onclick={() => console.log(buildings.at(0))}
+        >púlsame por favor</button
+    >
     <select bind:value={selectedGroup}>
         <option value={{ tipo: "all" }}>All</option>
         {#each groups as option}
@@ -61,35 +58,28 @@
             {#if selectedGroup.tipo == "all"}
                 {#each groups as g}
                     == {g.tipo} ==
-                    {#each getBuildingsByGroup(g.tipo) as building}
-                        {@render buildTable(building)}
+                    {#each getBuildingsByGroup(g.tipo) as building, i}
+                        {@render buildTable(getBuildingsByGroup(g.tipo)[i-1], building)}
                     {/each}
                 {/each}
             {:else}
                 == {selectedGroup.tipo} ==
-                {#each group as building}
-                    {@render buildTable(building)}
+                {#each group as building, i}
+                    {@render buildTable(group[i-1], building)}
                 {/each}
             {/if}
             <br />
         </div>
     {/if}
-
-    <button onclick={() => console.log(buildings.at(0))}
-        >púlsame por favor</button
-    >
 {/if}
 
-{#snippet buildTable(building: Building)}
-    {#if newBuilding}
+<!-- Level | Cost | Construction time |                 Modifiers                                           | Requirements -->
+<!-- Level | Cost | Construction time | General | Character | County | Duchy capital | Market | Province  | Requirements -->
+{#snippet buildTable(lastBuilding: Building, building: Building)}
+    {#if !lastBuilding || !lastBuilding.next_building}
         <div>
             === {building.translated_name} ===
         </div>
-        <!-- Level | Cost | Construction time |                 Modifiers                                           | Requirements -->
-        <!-- Level | Cost | Construction time | General | Character | County | Duchy capital | Market | Province  | Requirements -->
-        <!-- Errores conocidos: 
-                     las listas de edificios que tienen 10 o más niveles se joden porque vienen ordenadas como 1 - 10 - 2 - 3 - etc 
-                     -->
         <pre>{"{"}| class="mildtable plainlist"
 ! rowspan="2" |Level
 ! rowspan="2" |Cost
@@ -107,8 +97,6 @@
 !todo
 </pre>
     {/if}
-    <!-- Si no tiene next building: es el último de una lista, o es único -->
-    {setNewBuilding(!building.next_building)}
 
     <div>
         <pre>|-
@@ -129,6 +117,7 @@
 |{buildingTables.getModifiers(building.modifier_groups, "market_modifier")}
 |{buildingTables.getModifiers(building.modifier_groups, "province_modifier")}
 |todo</pre>
+        <!-- este if cuenta ya como "if NEXT is new table, close this one" -->
         {#if !building.next_building}
             <pre>|{"}"}</pre>
         {/if}
