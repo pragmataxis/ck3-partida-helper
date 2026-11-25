@@ -126,8 +126,10 @@ fn process_loc(localizations: &Vec<Localization>, og_loc: &Localization) -> Opti
     let mut value = og_loc.value.clone();
 
     value = replace_dollar_refs(&value, localizations);
-    value = replace_get_trade_good(&value, localizations, "[GetTradeGoodType('",  "').GetName]");
-    value = replace_get_trade_good(&value, localizations, "[GetTradeGoodCategory('",  "').GetName]");
+    value = replace_get_brackets(&value, localizations, "[GetTradeGoodType('",  "').GetName]");
+    value = replace_get_brackets(&value, localizations, "[GetTradeGoodCategory('",  "').GetName]");
+    value = replace_get_brackets(&value, localizations, "[GetTrait('",  "').GetName(GetNullCharacter)]");
+    value = replace_get_brackets(&value, localizations, "[GetDistrictType('",  "').GetName]");
     value = replace_concepts(&value, localizations);
 
     if value.eq(&og_loc.value) {
@@ -221,7 +223,7 @@ fn find_concept<'a>(key: &str, localizations: &'a [Localization]) -> Option<&'a 
 /**
  * Tries to modify all [GetTradeGoodType('trade_good_name').GetName] with actual values
  */
-fn replace_get_trade_good(input: &str, localizations: &[Localization], prefix: &str, suffix: &str) -> String {
+fn replace_get_brackets(input: &str, localizations: &[Localization], prefix: &str, suffix: &str) -> String {
     let mut new_value = String::new();
     let mut rest = input;
 

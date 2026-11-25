@@ -106,12 +106,17 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
                     key = "{{icon|comforts}} " + keyRest
                     break;
                 case symbol.includes("farmed_good"):
-                    key = "{{icon|farmedgoods}} " + keyRest
+                    key = "{{icon|farmed goods}} " + keyRest
                     break;
                 case symbol.includes("fabric"):
                 case symbol.includes("clothes"):
-                case symbol.includes("textil"):
                     key = "{{icon|fabric}} " + keyRest
+                    break;
+                case symbol.includes("textil"):
+                    key = "{{icon|textiles}} " + keyRest
+                    break;
+                case symbol.includes("beasts_of_burden"):
+                    key = "{{icon|livestock}} " + keyRest
                     break;
                 case symbol.includes("cattle"):
                     key = "{{icon|cattle}} " + keyRest
@@ -241,6 +246,9 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
                 case m.key.includes("plague"):
                     key = "{{icon|plague}} " + key;
                     break;
+                case m.key.includes("popular_opinion"):
+                    key = "{{icon|popular opinion}} " + key;
+                    break;
                 case m.key.includes("opinion"):
                     key = "{{icon|opinion}} " + key;
                     break;
@@ -257,10 +265,14 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
                 case m.key.includes("grandeur"):
                     key = "{{icon|grandeur}} " + key;
                     break;
+                case m.key.includes("competitiveness"):
+                    key = "{{icon|trade competitiveness}} " + key;
+                    break;
                 //money
                 case m.key.includes("price"):
                 case m.key.includes("income"):
                 case m.key.includes("tax"):
+                case m.key.includes("gold"):
                     key = "{{icon|gold}} " + key;
                     break;
                 case m.key.includes("prosperity"):
@@ -387,6 +399,9 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
                 case m.key.includes("plague"):
                     key = "{{icon|plague}} " + key;
                     break;
+                case m.key.includes("popular_opinion"):
+                    key = "{{icon|popular opinion}} " + key;
+                    break;
                 case m.key.includes("opinion"):
                     key = "{{icon|opinion}} " + key;
                     break;
@@ -403,10 +418,15 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
                 case m.key.includes("grandeur"):
                     key = "{{icon|grandeur}} " + key;
                     break;
+                case m.key.includes("competitiveness"):
+                    key = "{{icon|trade competitiveness}} " + key;
+                    break;
                 //money
                 case m.key.includes("price"):
                 case m.key.includes("income"):
                 case m.key.includes("tax"):
+                case m.key.includes("gold"):
+                case m.key.includes("cost"):
                     key = "{{icon|gold}} " + key;
                     break;
                 case m.key.includes("prosperity"):

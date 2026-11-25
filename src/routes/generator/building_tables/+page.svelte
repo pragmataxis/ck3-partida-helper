@@ -1,4 +1,23 @@
 <script lang="ts">
+    // por subir:
+    // castle
+    // castle_district
+    // nomad
+    // special
+    // special mines
+    // temple
+    // tribal
+    // duchy office
+    // ach
+    // ccp3 special buildings
+    // cp6 special buildings
+    // cp8 special buildings
+    // pam
+    // republic great plaza
+    // temple citadel
+    // tgp great project
+    // wanua resource districts
+    // 
     import {
         buildingService,
         type Building,
@@ -89,14 +108,13 @@
 {#snippet buildTable(lastBuilding: Building, building: Building)}
     {#if !lastBuilding || !lastBuilding.next_building}
         <div>
-            === {building.translated_name} ===
+            ==== {building.translated_name} ====
         </div>
         <pre>{"{"}| class="mildtable plainlist"
 ! rowspan="2" |Level
 ! rowspan="2" |Cost
 ! rowspan="2" |Construction time
 ! colspan="7" |Modifiers
-!Requirements
 |-
 !General
 !Character
@@ -105,7 +123,6 @@
 !Duchy capital
 !Market
 !Province
-!todo
 </pre>
     {/if}
 
@@ -127,7 +144,7 @@
             )}
 |{buildingTables.getModifiers(building.modifier_groups, "market_modifier")}
 |{buildingTables.getModifiers(building.modifier_groups, "province_modifier")}
-|todo</pre>
+</pre>
         <!-- este if cuenta ya como "if NEXT is new table, close this one" -->
         {#if !building.next_building}
             <pre>|{"}"}</pre>
