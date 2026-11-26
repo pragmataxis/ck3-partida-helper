@@ -1,7 +1,6 @@
 <script lang="ts">
     import { invoke } from "@tauri-apps/api/core";
     import { isAbsolute } from "@tauri-apps/api/path";
-    import { exists, BaseDirectory } from "@tauri-apps/plugin-fs";
     import { load, Store } from "@tauri-apps/plugin-store";
     import { onMount } from "svelte";
 
@@ -9,8 +8,16 @@
     let store: Store;
     let gamePath = $state<string>("");
 
+    let seedings = $state({
+        localization: false,
+        script_values: false,
+        terrains: false,
+        districts: false,
+        buildings: false,
+    });
+    const seeds = Object.keys(seedings) as (keyof typeof seedings)[];
+
     async function saveGamePath() {
-        
         gamePath = gamePath ?? "";
         try {
             // todo make sure game_path always ends without /
@@ -19,7 +26,7 @@
                 (await isAbsolute(gamePath)) &&
                 (await invoke("check_game_path", { gamePath }))
             ) {
-                await store.set("game-path", gamePath.trim() );
+                await store.set("game-path", gamePath.trim());
                 await store.save();
                 info = "Guardado con éxito";
             } else {
@@ -32,8 +39,10 @@
 
     async function doSeeding() {
         try {
-            await invoke("do_seeding");
-            info = "Seeded con éxito"
+            await invoke("do_seeding", {
+                seedings: seedings,
+            });
+            info = "Seeded con éxito";
         } catch (e) {
             info = String(e);
         }
@@ -59,11 +68,26 @@
     <input id="game-path" type="text" bind:value={gamePath} />
     <button type="submit">Save</button>
 </form>
+
 <h2>Seeding</h2>
-<button onclick={doSeeding}>Seed again!</button>
+<form onsubmit={doSeeding}>
+    {#each seeds as s}
+        <div>
+            <input
+                type="checkbox"
+                name="{s}"
+                id="{s}"
+                bind:checked={seedings[s]}
+            />
+            <label for="{s}">{s}</label>
+        </div>
+    {/each}
+
+    <button type="submit">Seed again!</button>
+</form>
 
 <style>
-    input {
+    input[type="text"] {
         font-family: monospace;
         width: 100%;
     }

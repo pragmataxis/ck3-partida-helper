@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use serde::Deserialize;
 use sqlx::sqlite::SqlitePoolOptions;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_store::StoreExt;
@@ -30,11 +31,20 @@ pub fn check_game_path(game_path: &str) -> bool {
     return false;
 }
 
+#[derive(Deserialize)]
+pub struct Seedings {
+    localization: bool,
+    script_values: bool,
+    terrains: bool,
+    districts: bool,
+    buildings: bool,
+}
+
 /**
  * "Seeds", fills the seed tables in the database with game file info.
  */
 #[tauri::command]
-pub async fn do_seeding(app: AppHandle) -> bool {
+pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> bool {
     let Ok(store) = app.store("store.json") else {
         return false;
     };
@@ -54,11 +64,21 @@ pub async fn do_seeding(app: AppHandle) -> bool {
         .await
         .expect("Error al conectar con la DB");
 
-    LocalizationSeeder::seed(&pool, &game_path).await;
-    ScriptValueSeeder::seed(&pool, &game_path).await;
-    TerrainSeeder::seed(&pool, &game_path).await;
-    BuildingSeeder::seed(&pool, &game_path).await;
-    DistrictSeeder::seed(&pool, &game_path).await;
+    if seedings.localization {
+        LocalizationSeeder::seed(&pool, &game_path).await;
+    }
+    if seedings.script_values {
+        ScriptValueSeeder::seed(&pool, &game_path).await;
+    }
+    if seedings.terrains {
+        TerrainSeeder::seed(&pool, &game_path).await;
+    }
+    if seedings.districts {
+        DistrictSeeder::seed(&pool, &game_path).await;
+    }
+    if seedings.buildings {
+        BuildingSeeder::seed(&pool, &game_path).await;
+    }
 
     println!("Seeding finalizado con éxito");
 
