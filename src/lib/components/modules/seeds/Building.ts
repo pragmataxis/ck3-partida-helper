@@ -114,10 +114,12 @@ select
         or lower(l.key) = 'mod_' || lower(bm.modifier_key)
         or lower(l.key) = 'mod_monthly_' || lower(bm.modifier_key)
         or lower(l.key) = 'mod_' || lower(bm.modifier_key) || '_add'
+        or lower(l.key) = 'game_concept_' || lower(bm.modifier_key)
         or lower(l.key) = lower(bm.trimmed_value)
         or lower(l.key) = 'mod_' || lower(bm.trimmed_value)
         or lower(l.key) = 'mod_monthly_' || lower(bm.trimmed_value)
         or lower(l.key) = 'mod_' || lower(bm.trimmed_value) || '_add'
+        or lower(l.key) = 'game_concept_' || lower(bm.modifier_key)
 	) as modifier_text,
 	COALESCE(sv.value, bm.modifier_value) as modifier_value
 from 
