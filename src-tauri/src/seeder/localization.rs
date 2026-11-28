@@ -9,9 +9,6 @@ use crate::commands::AppError;
 const TABLE: &str = "_localization";
 const T_COLS: [&str; 3] = ["lang", "key", "value"];
 
-// todo sustituir por HashMap
-// todo eliminar unwrap y expect
-
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
     println!("Seeding LOCALIZATION...");
 
@@ -181,8 +178,8 @@ fn replace_concepts(localizations: &HashMap<String, String>, input: &str) -> Str
     let mut rest = input;
 
     while let Some(start) = rest.find('[') {
-        new_value.push_str(&rest[..start]); // todo antes de [ (no incluido)
-        let after = &rest[start + 1..]; // todo después de [ (no incluido)
+        new_value.push_str(&rest[..start]); // all antes de [ (no incluido)
+        let after = &rest[start + 1..]; // all después de [ (no incluido)
 
         // Si no encuentra el ] de cierre, simplemente devuelve el value como está
         let Some(end) = after.find(']') else {
@@ -190,10 +187,10 @@ fn replace_concepts(localizations: &HashMap<String, String>, input: &str) -> Str
             return new_value;
         };
 
-        let raw_key = &after[..end]; // todo entre [ y ], no incluidos
+        let raw_key = &after[..end]; // all entre [ y ], no incluidos
         let token = &rest[start..start + end + 2]; // everything inside [asdf|e]
 
-        // Og hacía los lowercase (|e) y los uppercase (|E) diferentes, pero todo en mayúscula queda bien
+        // Og hacía los lowercase (|e) y los uppercase (|E) diferentes, pero siempre en mayúscula queda bien
         let replacement = if let Some(key) = raw_key.strip_suffix("|e") {
             localizations.get(key)
         } else if let Some(key) = raw_key.strip_suffix("|E") {

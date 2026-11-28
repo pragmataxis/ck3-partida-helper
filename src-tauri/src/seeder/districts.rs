@@ -111,7 +111,6 @@ fn process_buildings(buildings: &mut Vec<DistrictBuilding>, buildings_node: &Jom
     }
 }
 
-// todo
 async fn insert_data(tx: &mut SqliteConnection, record: &District) -> Result<(), AppError> {
     let t_districts_cols = T_COLS_DISTRICTS.join(", ");
     let t_district_buildings_cols = T_COLS_DISTRICT_BUILDINGS.join(", ");

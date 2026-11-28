@@ -86,7 +86,7 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         LocalizationSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.script_values {
-        ScriptValueSeeder::seed(&pool, &game_path).await;
+        ScriptValueSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.terrains {
         TerrainSeeder::seed(&pool, &game_path).await?;

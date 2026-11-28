@@ -1,11 +1,13 @@
 use std::path::{Path, PathBuf};
 
-use sqlx::{AssertSqlSafe, Pool, Sqlite};
+use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::seeder::{get_scalar_value, jomini_parser, JominiNode};
+use crate::{commands::AppError, seeder::{JominiNode, get_scalar_value, jomini_parser}};
 
 const T_SCRIPT_VALUES: &str = "_script_values";
 const T_COLS_SCRIPT_VALUES: [&str; 3] = ["tipo", "name", "value"];
+
+// todo quitar expect y unwrap
 
 #[derive(Debug)] // para debuggear con :?
 struct ScriptValue {
@@ -22,10 +24,12 @@ struct ScriptValueFailed {
     value: String,
 }
 
-pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
+pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
     println!("Seeding SCRIPT VALUES...");
 
-    delete_data(pool).await;
+    let mut del_tx = pool.begin().await?;
+    delete_data(&mut del_tx).await?;
+    del_tx.commit().await?;
 
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("common").join("script_values");
@@ -33,9 +37,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     let mut records: Vec<ScriptValue> = Vec::new();
     let mut failed_values: Vec<ScriptValueFailed> = Vec::new();
 
-    for dir_entry in gp_buf
-        .read_dir()
-        .expect("Error reading script values directory")
+    for dir_entry in gp_buf.read_dir()?
     {
         if let Ok(dir_entry) = dir_entry {
             if dir_entry.path().is_file() {
@@ -43,8 +45,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
             } else {
                 for file in dir_entry
                     .path()
-                    .read_dir()
-                    .expect("Error reading buildings inside directory")
+                    .read_dir()?
                 {
                     if let Ok(file) = file {
                         failed_values.append(&mut process_file(&mut records, file.path()).await);
@@ -61,11 +62,14 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     }
 
     // Insertar cada script_value
+    let mut ins_tx = pool.begin().await?;
     for record in records {
-        insert_data(pool, &record).await;
+        insert_data(&mut ins_tx, &record).await?;
     }
+    ins_tx.commit().await?;
 
     println!("Script values insertados con éxito");
+    Ok(())
 }
 
 async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<ScriptValueFailed> {
@@ -281,7 +285,7 @@ fn calculate(operator: char, total: f64, value: f64) -> f64 {
 /**
  * Si algún valor está repetido, lo ignora y sigue adelante.
  */
-async fn insert_data(pool: &Pool<Sqlite>, record: &ScriptValue) {
+async fn insert_data(tx: &mut SqliteConnection, record: &ScriptValue) -> Result<(), AppError> {
     // No nos interesan los ai values, en un principio
     if !&record.name.starts_with("ai_") {
         let t_script_values_cols = T_COLS_SCRIPT_VALUES.join(", ");
@@ -290,19 +294,20 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &ScriptValue) {
             .bind(&record.tipo)
             .bind(&record.name)
             .bind(&record.value)
-            .execute(pool)
+            .execute(&mut *tx)
             .await
         {
             // Do nothing - que haya keys repetidas es lo esperable. 
             // eprintln!("Failed to insert '{}': {}", &record.name, e);
         }
     }
+    Ok(())
 }
 
-async fn delete_data(pool: &Pool<Sqlite>) {
+async fn delete_data(tx: &mut SqliteConnection) -> Result<(), AppError> {
     let sql = format!("DELETE FROM {T_SCRIPT_VALUES}");
     sqlx::query(AssertSqlSafe(sql))
-        .execute(pool)
-        .await
-        .expect("Error al eliminar script values");
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
 }
