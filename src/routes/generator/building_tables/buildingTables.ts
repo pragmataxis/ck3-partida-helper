@@ -65,6 +65,12 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
             let keyRest = m.keyText.substring(m.keyText.indexOf('!') + 2); // +2 para quitar el espacio
 
             switch (true) {
+                case symbol.includes("clan"):
+                    key = "{{icon|clan}} " + keyRest
+                    break;
+                case symbol.includes("republic"):
+                    key = "{{icon|republic}} " + keyRest
+                    break;
                 // Commander
                 case symbol.includes("command"):
                     key = "{{icon|advantage}} " + keyRest
@@ -230,7 +236,7 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
                 */
             }
         }
-        else if (m.keyText?.match(/^[-a-zA-Z0-9 ]+$/)) {
+        else if (m.keyText?.match(/^[-a-zōA-Z0-9 ()']+$/)) {
             key = m.keyText
             // common symbols
             switch (true) {

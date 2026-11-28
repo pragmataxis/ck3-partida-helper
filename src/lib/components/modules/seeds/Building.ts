@@ -127,9 +127,13 @@ from
 (select 
 	*,
 	CASE
+		WHEN substr(inner_bm.modifier_key, -11) = '_chance_add'
+			THEN concat(substr(inner_bm.modifier_key, 1, length(inner_bm.modifier_key) - 11), '_add')
 		WHEN substr(inner_bm.modifier_key, -4) = '_add'
 			THEN substr(inner_bm.modifier_key, 1, length(inner_bm.modifier_key) - 4)
-			ELSE inner_bm.modifier_key
+		WHEN inner_bm.modifier_key like '%fort_level%'
+			THEN REPLACE(inner_bm.modifier_key, 'fort_level', 'holding_fort_level')
+		ELSE inner_bm.modifier_key
 		END AS trimmed_value
 	from _building_modifiers inner_bm
 	where inner_bm.parameter_key = '' 
