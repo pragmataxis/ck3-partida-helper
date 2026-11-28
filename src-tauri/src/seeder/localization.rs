@@ -1,84 +1,82 @@
 use std::{
-    fs::{self, DirEntry},
-    io::Error,
-    path::{Path, PathBuf},
+    collections::HashMap, fs::{self, DirEntry}, io::Error, path::{Path, PathBuf},
 };
 
-use sqlx::{AssertSqlSafe, Pool, Sqlite};
+use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
+
+use crate::commands::AppError;
 
 const TABLE: &str = "_localization";
 const T_COLS: [&str; 3] = ["lang", "key", "value"];
 
-#[derive(Debug, Clone)]
 // todo sustituir por HashMap
-struct Localization {
-    key: String,
-    value: String,
-}
+// todo eliminar unwrap y expect
 
-pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
+pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
     println!("Seeding LOCALIZATION...");
 
-    // Clean existing data to re-seed
-    delete_data(pool).await;
+    let mut del_tx = pool.begin().await?;
+    delete_data(&mut del_tx).await?;
+    del_tx.commit().await?;
 
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("localization").join("english");
 
-    let mut localizations: Vec<Localization> = Vec::new();
+    let mut localizations: HashMap<String, String> = HashMap::new();
 
-    for dir in gp_buf
-        .read_dir()
-        .expect("Error reading english localization directory")
-    {
-        process_dir(&mut localizations, dir);
+    for dir in gp_buf.read_dir()?{
+        process_dir(&mut localizations, dir)?;
     }
 
     // Processes localizations that have keys inside - transforms them into its calculated values.
-    // Tries it thrice (it does it fast if requires more), unless it completes before
-    for r in 0..3 {
-        let pending: Vec<usize> = localizations
+    // Tries it ten times (it does it SUPER fast), unless it completes before
+    for r in 0..10 {
+        let pending: HashMap<String, String> = localizations
             .iter()
-            .enumerate()
-            .filter(|(_, l)| l.value.contains('$') || l.value.to_lowercase().contains("|e]"))
-            .map(|(i, _)| i)
+            .filter(|l| l.1.contains("[") || l.1.contains("$"))
+            .map(|l| (l.0.clone(), l.1.clone()))
             .collect();
-        if pending.is_empty() {
+
+        if pending.is_empty(){
             println!("All localizations processed!");
             break;
         }
 
-        println!("Processing pending localizations, round {}", r);
+        println!("Processing localizations, round {}", r);
 
-        for i in pending {
-            if let Some(processed) = process_loc(&localizations, &localizations[i]) {
-                localizations[i].value = processed.value;
+        for loc in &pending {
+            if let Some(processed_value) = process_loc(&localizations, loc) {
+                localizations.insert(loc.0.clone(), processed_value);
             }
         }
     }
 
     println!("Insertando localizations (puede tardar un rato)...");
-    for loc in localizations {
-        insert_data(pool, loc).await;
+    let mut ins_tx = pool.begin().await?;
+    for record in localizations {
+        insert_data(&mut ins_tx, record).await?;
     }
+    ins_tx.commit().await?;
 
-    println!("Localizations insertados con éxito!")
+    println!("Localizations insertados con éxito!");
+    Ok(())
 }
 
-fn process_dir(localizations: &mut Vec<Localization>, dir: Result<DirEntry, Error>) {
+fn process_dir(localizations: &mut HashMap<String, String>, dir: Result<DirEntry, Error>) -> Result<(), AppError> {
     if let Ok(dir) = dir {
         if dir.path().is_file() {
-            process_file(localizations, dir.path());
+            process_file(localizations, dir.path())?;
         } else {
-            for dir_entry in dir.path().read_dir().expect("Error reading directory") {
-                process_dir(localizations, dir_entry);
+            for dir_entry in dir.path().read_dir()? {
+                process_dir(localizations, dir_entry)?;
             }
         }
     }
+    Ok(())
 }
 
-fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
-    let file = &fs::read_to_string(filepath).expect("Error al leer el archivo");
+fn process_file(raw_localizations: &mut HashMap<String, String>, filepath: PathBuf) -> Result<(), AppError> {
+    let file = &fs::read_to_string(filepath)?;
     let content = file.trim_start_matches('\u{feff}'); // por si es utf-8 con bom
     for line in content.lines() {
         let line = line.trim();
@@ -98,7 +96,7 @@ fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
             continue;
         }
 
-        // rest trim the number
+        // rest trim the number if has one
         let mut rest = rest.trim_start_matches(|c: char| c.is_ascii_digit()).trim();
         // if header (l_english:) rest will be empty, so jumps over it
         if rest.is_empty() {
@@ -107,15 +105,17 @@ fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
 
         // Values might have pending comments like "Citadel of Thăng Long" # 昇龍
         // And so finds it by locating the first and next "
+        // todo can also be styling? look "#bold"
         rest = rest.strip_prefix('"').unwrap();
         let end = rest.rfind('"').unwrap();
         let value = &rest[..end];
 
-        raw_localizations.push(Localization {
-            key: key.trim().to_string(),
-            value: value.to_string(),
-        });
-    }
+        // cuidado! insert reescribe si hay varios
+        if let Some(duplicated) = raw_localizations.insert(key.trim().to_string(), value.to_string()){
+            return Err(AppError::Other(format!("{} already exists", duplicated)));
+        }
+    };
+    Ok(())
 }
 
 /**
@@ -123,30 +123,28 @@ fn process_file(raw_localizations: &mut Vec<Localization>, filepath: PathBuf) {
  * si no, devuelve None.
  * Se asume que todas las localizaciones que entran tienen $
  */
-fn process_loc(localizations: &Vec<Localization>, og_loc: &Localization) -> Option<Localization> {
-    let mut value = og_loc.value.clone();
+fn process_loc(localizations: &HashMap<String, String>, og_loc: (&String, &String)) -> Option<String> {
+    let mut value = og_loc.1.clone();
 
-    value = replace_dollar_refs(&value, localizations);
-    value = replace_get_brackets(&value, localizations, "[GetTradeGoodType('",  "').GetName]");
-    value = replace_get_brackets(&value, localizations, "[GetTradeGoodCategory('",  "').GetName]");
-    value = replace_get_brackets(&value, localizations, "[GetTrait('",  "').GetName(GetNullCharacter)]");
-    value = replace_get_brackets(&value, localizations, "[GetDistrictType('",  "').GetName]");
-    value = replace_concepts(&value, localizations);
+    value = replace_dollar_refs(localizations, &value);
+    value = replace_get_brackets(localizations, &value, "[GetTradeGoodType('",  "').GetName]");
+    value = replace_get_brackets(localizations, &value, "[GetTradeGoodCategory('",  "').GetName]");
+    value = replace_get_brackets(localizations, &value, "[GetTrait('",  "').GetName(GetNullCharacter)]");
+    value = replace_get_brackets(localizations, &value, "[GetBuildingType('",  "').GetName]");
+    value = replace_get_brackets(localizations, &value, "[GetDistrictType('",  "').GetName]");
+    value = replace_concepts(localizations, &value);
 
-    if value.eq(&og_loc.value) {
+    if value.eq(og_loc.1) {
         None
     } else {
-        Some(Localization {
-            key: og_loc.key.clone(),
-            value,
-        })
+        Some(value)
     }
 }
 
 /**
  * Tries to modify all $keys$ with an actual value
  */
-fn replace_dollar_refs(og_value: &str, localizations: &[Localization]) -> String {
+fn replace_dollar_refs(localizations: &HashMap<String, String>, og_value: &str) -> String {
     let mut new_value = String::new();
     let mut rest = og_value;
 
@@ -160,8 +158,8 @@ fn replace_dollar_refs(og_value: &str, localizations: &[Localization]) -> String
         };
 
         let key = &after[..end];
-        match localizations.iter().find(|l| l.key == key) {
-            Some(found) => new_value.push_str(&found.value),
+        match localizations.get(key) {
+            Some(found) => new_value.push_str(&found),
             None => {
                 new_value.push('$');
                 new_value.push_str(key);
@@ -178,13 +176,13 @@ fn replace_dollar_refs(og_value: &str, localizations: &[Localization]) -> String
 /**
  * Tries to modify all [concept|e]/[concept|E] with actual values
  */
-fn replace_concepts(input: &str, localizations: &[Localization]) -> String {
+fn replace_concepts(localizations: &HashMap<String, String>, input: &str) -> String {
     let mut new_value = String::new();
     let mut rest = input;
 
     while let Some(start) = rest.find('[') {
-        new_value.push_str(&rest[..start]);
-        let after = &rest[start + 1..];
+        new_value.push_str(&rest[..start]); // todo antes de [ (no incluido)
+        let after = &rest[start + 1..]; // todo después de [ (no incluido)
 
         // Si no encuentra el ] de cierre, simplemente devuelve el value como está
         let Some(end) = after.find(']') else {
@@ -192,9 +190,18 @@ fn replace_concepts(input: &str, localizations: &[Localization]) -> String {
             return new_value;
         };
 
-        let raw_key = &after[..end];
+        let raw_key = &after[..end]; // todo entre [ y ], no incluidos
         let token = &rest[start..start + end + 2]; // everything inside [asdf|e]
 
+        // Og hacía los lowercase (|e) y los uppercase (|E) diferentes, pero todo en mayúscula queda bien
+        let replacement = if let Some(key) = raw_key.strip_suffix("|e") {
+            localizations.get(key)
+        } else if let Some(key) = raw_key.strip_suffix("|E") {
+            localizations.get(key)
+        } else {
+            None
+        };
+        /*
         // Og remplazaba los lowercase como lowercase, pero de momento se va a hacer normal (queda bien)
         let replacement = if let Some(key) = raw_key.strip_suffix("|e") {
             //find_concept(key, localizations).map(|v| v.to_lowercase())
@@ -204,8 +211,9 @@ fn replace_concepts(input: &str, localizations: &[Localization]) -> String {
         } else {
             None // vg. [name]
         };
+        */
 
-        new_value.push_str(replacement.as_deref().unwrap_or(token));
+        new_value.push_str(replacement.as_deref().unwrap_or(&token.to_string()));
         rest = &after[end + 1..];
     }
 
@@ -213,18 +221,10 @@ fn replace_concepts(input: &str, localizations: &[Localization]) -> String {
     new_value
 }
 
-fn find_concept<'a>(key: &str, localizations: &'a [Localization]) -> Option<&'a str> {
-    let search = format!("game_concept_{}", key);
-    localizations
-        .iter()
-        .find(|l| l.key == search)
-        .map(|l| l.value.as_str())
-}
-
 /**
- * Tries to modify all [GetTradeGoodType('trade_good_name').GetName] with actual values
+ * Tries to modify all [function('key').function] with actual values
  */
-fn replace_get_brackets(input: &str, localizations: &[Localization], prefix: &str, suffix: &str) -> String {
+fn replace_get_brackets(localizations: &HashMap<String, String>, input: &str, prefix: &str, suffix: &str) -> String {
     let mut new_value = String::new();
     let mut rest = input;
 
@@ -243,8 +243,8 @@ fn replace_get_brackets(input: &str, localizations: &[Localization], prefix: &st
         let replacement = token
             .strip_prefix(prefix)
             .and_then(|t| t.strip_suffix(suffix))// trade_good_wood
-            .and_then(|key| localizations.iter().find(|l| l.key == key))
-            .map(|l| l.value.as_str());
+            .and_then(|key| localizations.get(key))
+            .map(|l| l.as_str());
 
         new_value.push_str(replacement.unwrap_or(token));
         rest = &candidate[end + 1..];
@@ -254,22 +254,22 @@ fn replace_get_brackets(input: &str, localizations: &[Localization], prefix: &st
     new_value
 }
 
-async fn insert_data(pool: &Pool<Sqlite>, loc: Localization) {
+async fn insert_data(tx: &mut SqliteConnection, loc: (String, String)) -> Result<(), AppError> {
     let t_loc_cols = T_COLS.join(", ");
     let sql = format!("INSERT INTO {TABLE}({t_loc_cols}) VALUES (?, ?, ?)");
     sqlx::query(AssertSqlSafe(sql))
         .bind("english")
-        .bind(loc.key)
-        .bind(loc.value)
-        .execute(pool)
-        .await
-        .expect("Error al insertar localización");
+        .bind(loc.0)
+        .bind(loc.1)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
 }
 
-async fn delete_data(pool: &Pool<Sqlite>) {
+async fn delete_data(tx: &mut SqliteConnection) -> Result<(), AppError> {
     let sql = format!("DELETE FROM {TABLE}");
     sqlx::query(AssertSqlSafe(sql))
-        .execute(pool)
-        .await
-        .expect("Error al eliminar localizaciones");
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
 }

@@ -42,7 +42,7 @@ pub struct Seedings {
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
-    #[error(transparent)]
+    #[error(transparent)] // devuelve tal cual el mensaje de error
     Io(#[from] std::io::Error),
     #[error(transparent)]
     SQLx(#[from] sqlx::Error),
@@ -83,7 +83,7 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         .expect("Error al conectar con la DB");
 
     if seedings.localization {
-        LocalizationSeeder::seed(&pool, &game_path).await;
+        LocalizationSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.script_values {
         ScriptValueSeeder::seed(&pool, &game_path).await;
