@@ -10,6 +10,7 @@ const TABLE: &str = "_localization";
 const T_COLS: [&str; 3] = ["lang", "key", "value"];
 
 #[derive(Debug, Clone)]
+// todo sustituir por HashMap
 struct Localization {
     key: String,
     value: String,

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize, Serializer};
 use sqlx::sqlite::SqlitePoolOptions;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_store::StoreExt;
@@ -40,13 +40,31 @@ pub struct Seedings {
     buildings: bool,
 }
 
+#[derive(Debug, thiserror::Error)]
+pub enum AppError {
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    #[error(transparent)]
+    SQLx(#[from] sqlx::Error),
+    #[error("{0}")]
+    Other(String),
+}
+
+// Explicit implementation instead of derive(Serialize)
+// to handle io error
+impl Serialize for AppError {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.to_string())
+    }
+}
+
 /**
  * "Seeds", fills the seed tables in the database with game file info.
  */
 #[tauri::command]
-pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> bool {
+pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppError> {
     let Ok(store) = app.store("store.json") else {
-        return false;
+        return Err(AppError::Other("Error al recuperar el store".to_string()));
     };
     let game_path: String = store
         .get("game-path")
@@ -71,10 +89,10 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> bool {
         ScriptValueSeeder::seed(&pool, &game_path).await;
     }
     if seedings.terrains {
-        TerrainSeeder::seed(&pool, &game_path).await;
+        TerrainSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.districts {
-        DistrictSeeder::seed(&pool, &game_path).await;
+        DistrictSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.buildings {
         BuildingSeeder::seed(&pool, &game_path).await;
@@ -82,5 +100,5 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> bool {
 
     println!("Seeding finalizado con éxito");
 
-    return true;
+    Ok(())
 }

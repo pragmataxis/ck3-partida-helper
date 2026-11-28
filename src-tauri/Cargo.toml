@@ -2,7 +2,7 @@
 name = "ck3-partida-helper"
 version = "0.1.0"
 description = "A Tauri App"
-authors = ["you"]
+authors = ["Alejandro Guerra"]
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -27,4 +27,5 @@ tauri-plugin-store = "2"
 tauri-plugin-fs = "2"
 sqlx = { version = "0.9.0", features = ["runtime-tokio", "sqlite"] }
 serde_yaml_ng = "0.10.0"
+thiserror = "2.0.21"
 

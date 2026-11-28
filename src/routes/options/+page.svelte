@@ -5,6 +5,7 @@
     import { onMount } from "svelte";
 
     let info = $state("");
+    let error = $state("");
     let store: Store;
     let gamePath = $state<string>("");
 
@@ -28,12 +29,12 @@
             ) {
                 await store.set("game-path", gamePath.trim());
                 await store.save();
-                info = "Guardado con éxito";
+                error = "Guardado con éxito";
             } else {
                 throw "Path incorrecto: " + gamePath;
             }
         } catch (e) {
-            info = String(e);
+            error = String(e);
         }
     }
 
@@ -44,12 +45,13 @@
             });
             info = "Seeded con éxito";
         } catch (e) {
-            info = String(e);
+            error = String(e);
         }
     }
 
-    function cleanErrorBox(event: Event) {
+    function cleanInfo(event: Event) {
         info = "";
+        error = "";
     }
 
     onMount(async () => {
@@ -61,7 +63,10 @@
 
 <h1>Options</h1>
 {#if info}
-    <p class="error"><button onclick={cleanErrorBox}>{info}</button></p>
+    <p class="info"><button onclick={cleanInfo}>{info}</button></p>
+{/if}
+{#if error}
+    <p class="error"><button onclick={cleanInfo}>{error}</button></p>
 {/if}
 <form onsubmit={saveGamePath}>
     <h2><label for="game-path">Game Path</label></h2>
