@@ -24,6 +24,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
         process_file(pool, gp_buf.join(filename)).await?;
     }
 
+    println!("Terrains insertados con éxito!");
     Ok(())
 }
 

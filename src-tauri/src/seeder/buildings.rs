@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use sqlx::{AssertSqlSafe, Pool, Sqlite};
+use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::seeder::{
-    get_block_value, get_child_value_string, get_scalar_value, jomini_parser, JominiNode,
-};
+use crate::{commands::AppError, seeder::{
+    JominiNode, get_block_value, get_child_value_string, get_scalar_value, jomini_parser,
+}};
 
 const T_BUILDINGS: &str = "_buildings";
 const T_COLS_BUILDINGS: [&str; 8] = [
@@ -78,18 +78,19 @@ struct Modifier {
     value: String,
 }
 
-pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
+pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
     println!("Seeding BUILDINGS...");
-    delete_data(pool).await;
+
+    let mut del_tx = pool.begin().await?;
+    delete_data(&mut del_tx).await?;
+    del_tx.commit().await?;
 
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("common").join("buildings");
 
-    let mut records: Vec<Building> = Vec::new();
+    let mut records: Vec<Building> = Vec::new(); // Vector porque importa el orden
 
-    for dir_entry in gp_buf
-        .read_dir()
-        .expect("Error reading buildings directory")
+    for dir_entry in gp_buf.read_dir()?
     {
         if let Ok(dir_entry) = dir_entry {
             if dir_entry
@@ -104,8 +105,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
             } else {
                 for file in dir_entry
                     .path()
-                    .read_dir()
-                    .expect("Error reading buildings inside directory")
+                    .read_dir()?
                 {
                     if let Ok(file) = file {
                         process_file(&mut records, file.path()).await;
@@ -116,11 +116,14 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) {
     }
 
     // Insertar cada building
+    let mut ins_tx = pool.begin().await?;
     for record in records {
-        insert_data(pool, &record).await;
+        insert_data(&mut ins_tx, &record).await?;
     }
+    ins_tx.commit().await?;
 
-    println!("Buildings insertados con éxito!")
+    println!("Buildings insertados con éxito!");
+    Ok(())
 }
 
 async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) {
@@ -239,7 +242,7 @@ fn process_modifier_group(
             && (terrain_parameters.contains(&node.key.as_str())
                 || normal_parameters.contains(&node.key.as_str()))
         {
-            // Cuando hay parameter de tipo terrain se guardan todos juntos con la key "special"
+            // Cuando hay parameter de tipo terrain se guardan juntos con la key "special"
             // Ejemplo:
             // -not_parameter=loquesea-terrain=desert-is_coastal=false
             if let Some(p) = &mut parameter {
@@ -278,7 +281,7 @@ fn process_modifier_group(
 // DUPLICADO: special_buildings > 00_special_buildings > church_of_the_theotokos > cost_gold
 // DUPLICADO: special_buildings > 00_special_buildings > parthenon > cost_gold
 // DUPLICADO: tgp_great_project_buildings > mandala_capital_04 > character_modifier > diplomatic_range_mult (tiene dos valores distintos, dejo el primero)
-async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
+async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(), AppError> {
     let t_buildings_cols = T_COLS_BUILDINGS.join(", ");
     let t_building_names_cols = T_COLS_BUILDING_NAMES.join(", ");
     let t_building_costs_cols = T_COLS_BUILDING_COSTS.join(", ");
@@ -295,16 +298,15 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
         .bind(&record.levy)
         .bind(&record.max_garrison)
         .bind(&record.garrison_reinforcement_factor)
-        .execute(pool)
-        .await
-        .expect("Error al insertar building");
+        .execute(&mut *tx)
+        .await?;
 
     for name in &record.other_names {
         let sql = format!("INSERT INTO {T_BUILDING_NAMES}({t_building_names_cols}) VALUES (?, ?)");
         if let Err(_e) = sqlx::query(AssertSqlSafe(sql))
             .bind(&record.name)
             .bind(name)
-            .execute(pool)
+            .execute(&mut *tx)
             .await
         {
             // Do nothing (para no enguarrar el log) - todo lo suyo sería guardar los triggered_name por la razón con las que se triggean
@@ -319,7 +321,7 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
             .bind(&record.name)
             .bind(&cost.tipo)
             .bind(&cost.value)
-            .execute(pool)
+            .execute(&mut *tx)
             .await
         {
             eprintln!("Failed to insert '{:?}': {}", cost, e);
@@ -344,37 +346,37 @@ async fn insert_data(pool: &Pool<Sqlite>, record: &Building) {
                 .bind(&parameter_value)
                 .bind(&modifier.key)
                 .bind(&modifier.value)
-                .execute(pool)
+                .execute(&mut *tx)
                 .await
             {
                 eprintln!("Failed to insert '{}': {}", &modifier.key, e);
             }
         }
     }
+
+    Ok(())
 }
 
-async fn delete_data(pool: &Pool<Sqlite>) {
+async fn delete_data(tx: &mut SqliteConnection) -> Result<(), AppError> {
     let sql = format!("DELETE FROM {T_BUILDING_NAMES}");
     sqlx::query(AssertSqlSafe(sql))
-        .execute(pool)
-        .await
-        .expect("Error al eliminar building names");
+        .execute(&mut *tx)
+        .await?;
 
     let sql = format!("DELETE FROM {T_BUILDING_COSTS}");
     sqlx::query(AssertSqlSafe(sql))
-        .execute(pool)
-        .await
-        .expect("Error al eliminar building costs");
+        .execute(&mut *tx)
+        .await?;
 
     let sql = format!("DELETE FROM {T_BUILDING_MODIFIERS}");
     sqlx::query(AssertSqlSafe(sql))
-        .execute(pool)
-        .await
-        .expect("Error al eliminar building modifiers");
+        .execute(&mut *tx)
+        .await?;
 
     let sql = format!("DELETE FROM {T_BUILDINGS}");
     sqlx::query(AssertSqlSafe(sql))
-        .execute(pool)
-        .await
-        .expect("Error al eliminar buildings");
+        .execute(&mut *tx)
+        .await?;
+
+    Ok(())
 }

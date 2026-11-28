@@ -95,7 +95,7 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         DistrictSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.buildings {
-        BuildingSeeder::seed(&pool, &game_path).await;
+        BuildingSeeder::seed(&pool, &game_path).await?;
     }
 
     println!("Seeding finalizado con éxito");
