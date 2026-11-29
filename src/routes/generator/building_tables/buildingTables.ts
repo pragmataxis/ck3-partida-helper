@@ -102,7 +102,7 @@ const SYMBOLS: Record<string, string> = {
     "silk": "silk",
     "ceramic": "ceramics",
     "wool": "wool",
-    "stone" : "stone",
+    "stone": "stone",
     "spice": "spices",
     "tea": "tea",
     "sugar": "sugar",
@@ -242,13 +242,13 @@ function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string)
                 key = `{{icon|${s ? SYMBOLS[s] : ''}}} ${m.keyText?.trim() ?? m.key}`;
         }
 
-        let nValue = parseFloat(m.value);
+        let nValue = round(parseFloat(m.value));
         if (nValue > 0) {
             tValue += '+'
         }
         if (m.key.endsWith("_mult") || m.key.endsWith("_rate") || m.key.endsWith("_growth") || m.key.endsWith("_factor")
             || m.key.endsWith("_time") || m.key.includes("monthly_control_change")) {
-            nValue = round(nValue) * 100;
+            nValue = round(nValue * 100);
             tValue += `${nValue}%`;
         }
         else {
