@@ -100,6 +100,21 @@ where bc.building = '${building.name}'
     `);
 }
 
+/**
+ * Keys without known value (hardcoded in buildingTables.ts):
+ * - character_capital_county_monthly_prosperity_growth_add - unable to find it
+ * - character_capital_county_monthly_control_change_add - unable to find it
+ * - negate_health_penalty_add - unable to find it
+ * - negate_learning_penalty_add (Negated Learning Penalty) - exists as "MOD_LEARNING_NEGATE_PENALTY"
+ * - build_gold_cost (Construction Cost) - exists as specific for holdings, districts, etc, but not as a standalone key
+ * - build_prestige_cost (Construction Cost) exists as specific for holdings, districts, etc, but not as a standalone key
+ * - build_speed (Construction Time) - exists as specific for holdings, districts, etc, but not as a standalone key
+ * - epidemic_travel_danger (Plague Danger) - exists as "mod_travel_danger_epidemic" (tardo menos en hardcodearlo lol)
+ * - different_faith_popular_opinion_mult (Different Faith Popular Opinion) - exists as "MOD_POPULAR_OPINION_DIFFERENT_FAITH_MULT"
+ * - advantage_against_coreligionists (Advantage against co-religionists) - exists as "MOD_CORELIGIONIST_ADVANTAGE_MOD"
+ * @param building
+ * @returns
+ */
 async function getModifiers(building: Building): Promise<BuildingModifierGroups[]> {
   const db = await getDB();
   let allModifiers = await db.select<{ tipo: string, modifier_key: string, modifier_value: string, modifier_text: string }[]>(
@@ -133,6 +148,8 @@ from
 			THEN substr(inner_bm.modifier_key, 1, length(inner_bm.modifier_key) - 4)
 		WHEN inner_bm.modifier_key like '%fort_level%'
 			THEN REPLACE(inner_bm.modifier_key, 'fort_level', 'holding_fort_level')
+		WHEN inner_bm.modifier_key like '%cultural_head_fascination%'
+			THEN REPLACE(inner_bm.modifier_key, 'cultural_head_fascination', 'cultural_fascination_innovation')    
 		ELSE inner_bm.modifier_key
 		END AS trimmed_value
 	from _building_modifiers inner_bm

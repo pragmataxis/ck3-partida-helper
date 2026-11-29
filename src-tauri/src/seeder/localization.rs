@@ -140,7 +140,7 @@ fn process_loc(
     // Remove unnecesary values
     value = remove_icon(&value, "[GetVassalStance( '", "' ).GetTextIcon]");
     value = remove_icon(&value, "[", "_i]");
-    value = remove_icon(&value, "@", "icon!");
+    value = remove_icon(&value, "@", "!");
     value = remove_icon(&value, "[GetLocalPlayer", "PietyTextIcon]");
 
     value = replace_dollar_refs(localizations, &value);
@@ -333,9 +333,6 @@ fn remove_icon(input: &str, prefix: &str, suffix: &str) -> String {
 }
 
 async fn insert_data(tx: &mut SqliteConnection, loc: (String, String)) -> Result<(), AppError> {
-    if loc.0.eq("trade_category_farmed_goods_production_mult"){
-        dbg!("{}", &loc.1);
-    }
     let t_loc_cols = T_COLS.join(", ");
     let sql = format!("INSERT INTO {TABLE}({t_loc_cols}) VALUES (?, ?, ?)");
     sqlx::query(AssertSqlSafe(sql))
