@@ -7,7 +7,7 @@ use tauri_plugin_store::StoreExt;
 
 use crate::seeder::{
     buildings as BuildingSeeder, districts as DistrictSeeder, localization as LocalizationSeeder,
-    script_values as ScriptValueSeeder, terrains as TerrainSeeder,
+    script_values as ScriptValueSeeder, terrains as TerrainSeeder, tenet_parameters as TenetParameterSeeder
 };
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -36,6 +36,7 @@ pub struct Seedings {
     localization: bool,
     script_values: bool,
     terrains: bool,
+    tenet_parameters: bool,
     districts: bool,
     buildings: bool,
 }
@@ -90,6 +91,9 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     }
     if seedings.terrains {
         TerrainSeeder::seed(&pool, &game_path).await?;
+    }
+    if seedings.tenet_parameters {
+        TenetParameterSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.districts {
         DistrictSeeder::seed(&pool, &game_path).await?;

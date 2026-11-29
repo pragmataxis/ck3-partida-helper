@@ -13,6 +13,7 @@
         localization: false,
         script_values: false,
         terrains: false,
+        tenet_parameters: false,
         districts: false,
         buildings: false,
     });

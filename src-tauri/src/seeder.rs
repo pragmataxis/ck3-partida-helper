@@ -3,15 +3,16 @@ use std::{
     path::PathBuf,
 };
 
-pub mod buildings;
-pub mod districts;
-pub mod script_values;
 /// In Rust, a file doesn’t become a module just by existing. You have to declare it with mod in its parent, then import it with use.
 /// 1. Declare module in crate root (lib)
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod terrains;
 pub mod localization;
+pub mod buildings;
+pub mod districts;
+pub mod script_values;
+pub mod tenet_parameters;
 
 fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {
     let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));
@@ -76,6 +77,20 @@ fn get_child_value_string(nodes: &Vec<JominiNode>, child_key: &str) -> String {
         .iter()
         .find(|c| c.key == child_key)
         .map(get_scalar_value)
+        .unwrap_or_default()
+}
+
+/**
+ * Devuelve el Value del JominiNode con la key dada
+ * sabiendo que este es de tipo Block(Vector).
+ *
+ * Si no lo encuentra devuelve in String vacío
+ */
+fn get_child_value_block(nodes: &Vec<JominiNode>, child_key: &str) -> Vec<JominiNode> {
+    nodes
+        .iter()
+        .find(|c| c.key == child_key)
+        .map(get_block_value)
         .unwrap_or_default()
 }
 
