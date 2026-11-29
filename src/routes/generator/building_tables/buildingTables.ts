@@ -1,4 +1,4 @@
-import type { Building, BuildingCost, BuildingModifierGroups } from "$lib/components/modules/seeds/Building";
+import type { Building, BuildingCost, BuildingModifier, BuildingModifierGroup, BuildingParametrizedModifiers } from "$lib/components/modules/seeds/Building";
 
 export const buildingTables = { getBuildingCost: getBuildingCosts, getConstructionTime, getGeneralModifiers, getModifiers };
 
@@ -197,68 +197,88 @@ const SYMBOLS: Record<string, string> = {
     "scheme": "scheme",
 }
 
-function getModifiers(groupedModifiers: BuildingModifierGroups[], group: string): string {
-    let modifiers = groupedModifiers?.find(gm => gm.group === group)?.modifiers;
-    let listed = "";
-    modifiers?.forEach(m => {
-        let key = '';
-        let tValue = '';
-
-        // Hardcoded keys (véase Building.ts)
-        switch (m.key) {
-            case 'character_capital_county_monthly_prosperity_growth_add':
-                key = '{{icon|prosperity}} Capital County Monthly Prosperity Growth';
-                break;
-            case 'character_capital_county_monthly_control_change_add':
-                key = '{{icon|control}} Capital County Monthly Control';
-                break;
-            case 'negate_health_penalty_add':
-                key = '{{icon|health}} Negate Health Penalty';
-                break;
-            case 'negate_learning_penalty_add':
-                key = '{{icon|learning}} Negated Learning Penalty';
-                break;
-            case 'build_gold_cost':
-                key = '{{icon|gold}} Construction Cost'
-                break;
-            case 'build_prestige_cost':
-                key = '{{icon|prestige}} Construction Cost'
-                break;
-            case 'build_speed':
-                key = '{{icon|time}} Construction Time'
-                break;
-            case 'different_faith_popular_opinion_mult':
-                key = '{{icon|popular opinion}} Different Faith Popular Opinion';
-                break;
-            case 'epidemic_travel_danger':
-                key = '{{icon|gold}} Plague Danger'
-                break;
-            case 'advantage_against_coreligionists':
-                key = '{{icon|advantage}} Advantage against co-religionists'
-                break;
-            // Other keys
-            default:
-                let s = Object.keys(SYMBOLS).find(k => m.key.toLowerCase().includes(k));
-                key = `{{icon|${s ? SYMBOLS[s] : ''}}} ${m.keyText?.trim() ?? m.key}`;
-        }
-
-        let nValue = round(parseFloat(m.value));
-        if (nValue > 0) {
-            tValue += '+'
-        }
-        if (m.key.endsWith("_mult") || m.key.endsWith("_rate") || m.key.endsWith("_growth") || m.key.endsWith("_factor")
-            || m.key.endsWith("_time") || m.key.includes("monthly_control_change")) {
-            nValue = round(nValue * 100);
-            tValue += `${nValue}%`;
-        }
-        else {
-            tValue += nValue;
-        }
-        listed += `\n*${setGood(tValue ?? m.value)} ${key}`;
+function getModifiers(allModifiers: BuildingModifierGroup[], group: string): string {
+    let list = "";
+    let modGroup = allModifiers?.find(gm => gm.group === group);
+    list = getNonParaModifiers(list, modGroup);
+    modGroup?.paraModifiers.forEach(pm => {
+        list = getParaModifiers(list, pm);
     });
-    return listed;
+    return list;
 }
 
+function getNonParaModifiers(list: string, group: BuildingModifierGroup | undefined): string {
+    let modifiers = group?.nonparaModifiers;
+    modifiers?.forEach(m => {
+        list = parseModifier(list, m);
+    });
+    return list;
+}
+
+function getParaModifiers(list: string, pm: BuildingParametrizedModifiers): string {
+    list += `\nParameter: ${pm.parameter}`;
+    pm.modifiers?.forEach(m => {
+        list = parseModifier(list, m);
+    });
+    return list;
+}
+
+function parseModifier(list: string, m: BuildingModifier): string {
+    let key = '';
+    let tValue = '';
+    // Hardcoded keys (véase Building.ts)
+    switch (m.key) {
+        case 'character_capital_county_monthly_prosperity_growth_add':
+            key = '{{icon|prosperity}} Capital County Monthly Prosperity Growth';
+            break;
+        case 'character_capital_county_monthly_control_change_add':
+            key = '{{icon|control}} Capital County Monthly Control';
+            break;
+        case 'negate_health_penalty_add':
+            key = '{{icon|health}} Negate Health Penalty';
+            break;
+        case 'negate_learning_penalty_add':
+            key = '{{icon|learning}} Negated Learning Penalty';
+            break;
+        case 'build_gold_cost':
+            key = '{{icon|gold}} Construction Cost'
+            break;
+        case 'build_prestige_cost':
+            key = '{{icon|prestige}} Construction Cost'
+            break;
+        case 'build_speed':
+            key = '{{icon|time}} Construction Time'
+            break;
+        case 'different_faith_popular_opinion_mult':
+            key = '{{icon|popular opinion}} Different Faith Popular Opinion';
+            break;
+        case 'epidemic_travel_danger':
+            key = '{{icon|gold}} Plague Danger'
+            break;
+        case 'advantage_against_coreligionists':
+            key = '{{icon|advantage}} Advantage against co-religionists'
+            break;
+        // Other keys
+        default:
+            let s = Object.keys(SYMBOLS).find(k => m.key.toLowerCase().includes(k));
+            key = `{{icon|${s ? SYMBOLS[s] : ''}}} ${m.keyText?.trim() ?? m.key}`;
+    }
+
+    let nValue = round(parseFloat(m.value));
+    if (nValue > 0) {
+        tValue += '+'
+    }
+    if (m.key.endsWith("_mult") || m.key.endsWith("_rate") || m.key.endsWith("_growth") || m.key.endsWith("_factor")
+        || m.key.endsWith("_time") || m.key.includes("monthly_control_change")) {
+        nValue = round(nValue * 100);
+        tValue += `${nValue}%`;
+    }
+    else {
+        tValue += nValue;
+    }
+    list += `\n*${setGood(tValue ?? m.value)} ${key}`;
+    return list;
+}
 
 function setGood(data: any) {
     return `{{green|${data}}}`;

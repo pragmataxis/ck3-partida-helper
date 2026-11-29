@@ -12,7 +12,7 @@ export interface Building {
   // table costs
   costs: BuildingCost[]
   // table modifiers
-  modifier_groups: BuildingModifierGroups[]
+  modifier_groups: BuildingModifierGroup[]
 }
 
 export interface BuildingCost {
@@ -22,8 +22,14 @@ export interface BuildingCost {
 
 // its kind of a table on its own
 // character | county | duchy capital | market | province
-export interface BuildingModifierGroups {
+export interface BuildingModifierGroup {
   group: string,
+  nonparaModifiers: BuildingModifier[]
+  paraModifiers: BuildingParametrizedModifiers[]
+}
+
+export interface BuildingParametrizedModifiers {
+  parameter: string,
   modifiers: BuildingModifier[]
 }
 
@@ -115,9 +121,17 @@ where bc.building = '${building.name}'
  * @param building
  * @returns
  */
-async function getModifiers(building: Building): Promise<BuildingModifierGroups[]> {
+async function getModifiers(building: Building): Promise<BuildingModifierGroup[]> {
   const db = await getDB();
-  let allModifiers = await db.select<{ tipo: string, modifier_key: string, modifier_value: string, modifier_text: string }[]>(
+  let allModifiers = await db.select<{
+    tipo: string,
+    modifier_key: string,
+    modifier_value: string,
+    modifier_text: string,
+    parameter_key: string,
+    parameter_value: string,
+    parameter_text: string
+  }[]>(
     `
 select
 	bm.tipo,
@@ -136,6 +150,16 @@ select
         or lower(l.key) = 'mod_' || lower(bm.trimmed_value) || '_add'
         or lower(l.key) = 'game_concept_' || lower(bm.modifier_key)
 	) as modifier_text,
+	bm.parameter_key,
+	bm.parameter_value,
+	(select
+		concat('Has tenet ',string_agg(l.value, ', '))
+	from _tenet_parameters tp
+	left join _localization l
+		on lower(tp.tenet) = l.key
+		or lower(tp.tenet) || '_name' = l.key
+	where tp.parameter = bm.parameter_value
+	group by tp.parameter) as parameter_text,
 	COALESCE(sv.value, bm.modifier_value) as modifier_value
 from 
 -- Inner query for trimmed_value to exist
@@ -153,22 +177,41 @@ from
 		ELSE inner_bm.modifier_key
 		END AS trimmed_value
 	from _building_modifiers inner_bm
-	where inner_bm.parameter_key = '' 
-		and inner_bm.building = '${building.name}'
+	where inner_bm.building = '${building.name}'
 ) bm
 left join _script_values sv on bm.modifier_value = sv.name
 order by bm.tipo, bm.modifier_key, "modifier_value";
     `);
-  let modifiers: BuildingModifierGroups[] = [];
+  let modifierGroups: BuildingModifierGroup[] = [];
+
+  // por cada modificador encontrado
   allModifiers.forEach(m => {
-    if (!modifiers.find(mod => mod.group === m.tipo)) {
-      modifiers.push({ group: m.tipo, modifiers: [] });
+    // si es de un grupo nuevo, lo crea
+    if (!modifierGroups.find(mg => mg.group === m.tipo)) {
+      modifierGroups.push({ group: m.tipo, nonparaModifiers: [], paraModifiers: [] });
     }
-    modifiers.find(mod => mod.group === m.tipo)?.modifiers.push({
-      key: m.modifier_key,
-      keyText: m.modifier_text,
-      value: m.modifier_value
-    });
+    let modGroup = modifierGroups.find(mod => mod.group === m.tipo);
+
+    // si tiene parámetro 
+    if (m.parameter_key) {
+      // comprueba que exista, y si no, lo crea
+      if (!modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)){
+        modGroup?.paraModifiers.push({parameter: m.parameter_text, modifiers: []});
+      }
+      modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)?.modifiers.push({
+        key: m.modifier_key,
+        keyText: m.modifier_text,
+        value: m.modifier_value
+      });
+    }
+    // si no tiene parámetro, lo añade sin más al grupo de no-para(metrized)
+    else {
+      modGroup?.nonparaModifiers.push({
+        key: m.modifier_key,
+        keyText: m.modifier_text,
+        value: m.modifier_value
+      });
+    }
   });
-  return modifiers;
+  return modifierGroups;
 }

@@ -40,12 +40,9 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
         }
     }
 
-    dbg!("{:?}", &records);
-
     let mut ins_tx = pool.begin().await?;
     for record in records {
         for p in record.1 {
-            dbg!("{}: {}", &record.0, &p);
             insert_data(&mut ins_tx, &record.0, &p).await?;
         }
     }

@@ -73,7 +73,7 @@
     <div>Loading...</div>
 {:else}
     <div>Select a group to load its buildings (total: {groups.length})</div>
-    <button onclick={() => console.log(buildings.at(0))}
+    <button onclick={() => console.log(buildings.find(b=> b.name == 'burial_site_01'))}
         >púlsame por favor</button
     >
     <select bind:value={selectedGroup}>
@@ -141,6 +141,9 @@
 |{buildingTables.getModifiers(
                 building.modifier_groups,
                 "duchy_capital_county_modifier",
+            )}{buildingTables.getModifiers(
+                building.modifier_groups,
+                "duchy_capital_county_rite_modifier",
             )}
 |{buildingTables.getModifiers(building.modifier_groups, "market_modifier")}
 |{buildingTables.getModifiers(building.modifier_groups, "province_modifier")}
