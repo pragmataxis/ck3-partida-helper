@@ -9,9 +9,14 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &MenuItemBuilder::with_id("/seed/terrains", "Terrains").build(app)?,
         ])
         .build()?;
-    let generator_menu = SubmenuBuilder::new(app, "Generator")
+    let generator_menu = SubmenuBuilder::new(app, "Personal Generator")
         .items(&[
-            &MenuItemBuilder::with_id("/generator/building_tables", "Building Tables").build(app)?,
+            &MenuItemBuilder::with_id("/generator/buildings", "Buildings").build(app)?,
+        ])
+        .build()?;
+    let wiki_menu = SubmenuBuilder::new(app, "Wiki Generator")
+        .items(&[
+            &MenuItemBuilder::with_id("/wiki-generator/building_tables", "Building Tables").build(app)?,
         ])
         .build()?;
 
@@ -20,6 +25,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&MenuItemBuilder::with_id("/", "Dashboard").build(app)?)
         .items(&[&admin_menu])
         .items(&[&generator_menu])
+        .items(&[&wiki_menu])
         .item(&MenuItemBuilder::with_id("/options", "Options").build(app)?)
         /*
         .separator()
