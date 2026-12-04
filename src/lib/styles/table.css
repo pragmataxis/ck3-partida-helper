@@ -1,19 +1,24 @@
 table {
     border-collapse: collapse;
     width: 100%;
+    border-bottom: 3px groovy black;
 
-    tr {
-        border-bottom: 1px solid black;
-        width: 100%;
-    }
-    tr:nth-child(even){
-        background-color: gainsboro;
-    }
-
+    th,
     td {
         border: 1px solid black;
         padding: 10px;
     }
+
+    tbody tr:nth-child(even) {
+        background-color: gainsboro;
+    }
+
+    thead {
+        border-bottom: 2px solid black;
+    }
+
+
+    /* For inputs */
 
     .idColumn {
         width: 5%;
@@ -33,7 +38,7 @@ table {
         text-align: center;
     }
 
-    button.option{
+    button.option {
         color: darkgray;
         border-color: darkgray;
         padding: 5px 7px;
