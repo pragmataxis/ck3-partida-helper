@@ -1,4 +1,5 @@
 CREATE TABLE _doctrine_parameters (
+    grupo TEXT NOT NULL,
     doctrine TEXT NOT NULL,
     parameter TEXT NOT NULL,
     PRIMARY KEY (doctrine, parameter)
