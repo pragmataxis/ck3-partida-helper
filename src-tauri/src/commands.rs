@@ -46,6 +46,8 @@ pub enum AppError {
     #[error(transparent)] // devuelve tal cual el mensaje de error
     Io(#[from] std::io::Error),
     #[error(transparent)]
+    Regex(#[from] regex::Error),
+    #[error(transparent)]
     SQLx(#[from] sqlx::Error),
     #[error("{0}")]
     Other(String),

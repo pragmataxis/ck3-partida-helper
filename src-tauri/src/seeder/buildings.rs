@@ -1,16 +1,21 @@
 use std::path::{Path, PathBuf};
 
+use regex::Regex;
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::{commands::AppError, seeder::{
-    JominiNode, get_block_value, get_child_value_string, get_scalar_value, jomini_parser,
-}};
+use crate::{
+    commands::AppError,
+    seeder::{
+        get_block_value, get_child_value_string, get_scalar_value, jomini_parser, JominiNode,
+    },
+};
 
 const T_BUILDINGS: &str = "_buildings";
-const T_COLS_BUILDINGS: [&str; 8] = [
-    "tipo",
-    "name",
-    "next_building",
+const T_COLS_BUILDINGS: [&str; 9] = [
+    "grupo",
+    "fullname", // primary key
+    "building", // simple name, without the level
+    "level",    // integer
     "construction_time",
     "district_level_requirement",
     "levy",
@@ -36,9 +41,10 @@ const T_COLS_BUILDING_MODIFIERS: [&str; 6] = [
 
 #[derive(Debug)] // para debuggear con :?
 struct Building {
-    tipo: String,
-    name: String,
-    next_building: String,
+    grupo: String,
+    fullname: String,
+    building: String, // name of the building, without the level
+    level: i32,
     other_names: Vec<String>,
     // General
     constrution_time: String, // int or named value
@@ -68,7 +74,7 @@ struct ModifierGroup {
 
 #[derive(Debug)]
 struct Parameter {
-    key: String, // parameter, not_parameter or trade_good
+    key: String, // parameter, not_parameter or others
     value: String,
 }
 
@@ -90,8 +96,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
 
     let mut records: Vec<Building> = Vec::new(); // Vector porque importa el orden
 
-    for dir_entry in gp_buf.read_dir()?
-    {
+    for dir_entry in gp_buf.read_dir()? {
         if let Ok(dir_entry) = dir_entry {
             if dir_entry
                 .path()
@@ -101,14 +106,11 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
             {
                 continue;
             } else if dir_entry.path().is_file() {
-                process_file(&mut records, dir_entry.path()).await;
+                process_file(&mut records, dir_entry.path()).await?;
             } else {
-                for file in dir_entry
-                    .path()
-                    .read_dir()?
-                {
+                for file in dir_entry.path().read_dir()? {
                     if let Ok(file) = file {
-                        process_file(&mut records, file.path()).await;
+                        process_file(&mut records, file.path()).await?;
                     }
                 }
             }
@@ -126,7 +128,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     Ok(())
 }
 
-async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) {
+async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) -> Result<(), AppError> {
     if filepath
         .extension()
         .expect("Error al tomar la extensión del archivo")
@@ -136,7 +138,7 @@ async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) {
         let file_buildings = jomini_parser(filepath.clone());
 
         // Process
-        let tipo = filepath
+        let grupo = filepath
             .file_prefix()
             .expect("Error al quitar la extensión de archivo")
             .to_str()
@@ -145,13 +147,31 @@ async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) {
             if building_node.key.starts_with("@") {
                 continue;
             }
-            process_building(records, tipo, building_node)
+            process_building(records, grupo, building_node)?
         }
     }
+    Ok(())
 }
 
-fn process_building(records: &mut Vec<Building>, tipo: &str, building_node: JominiNode) {
+fn process_building(
+    records: &mut Vec<Building>,
+    grupo: &str,
+    building_node: JominiNode,
+) -> Result<(), AppError> {
     let nodes = get_block_value(&building_node);
+
+    let mut building: String = building_node.key.clone();
+    let mut level = 0;
+
+    // Takes the actual name of the building and its level
+    if Regex::new(r"_\d+$")?.is_match(&building_node.key) {
+        building = building
+            .trim_end_matches(|c: char| c.is_ascii_digit())
+            .strip_suffix("_")
+            .unwrap_or(&building_node.key)
+            .to_string();
+        level = building_node.key[building.len()+1..].parse::<i32>().unwrap_or(0);
+    }
 
     let mut other_names = Vec::new();
     let mut costs = Vec::new();
@@ -191,9 +211,10 @@ fn process_building(records: &mut Vec<Building>, tipo: &str, building_node: Jomi
     }
 
     records.push(Building {
-        tipo: tipo.to_string(),
-        name: building_node.key,
-        next_building: get_child_value_string(&nodes, "next_building"),
+        grupo: grupo.to_string(),
+        fullname: building_node.key,
+        building: building,
+        level: level,
         other_names: other_names,
         constrution_time: get_child_value_string(&nodes, "construction_time"),
         costs: costs,
@@ -207,6 +228,7 @@ fn process_building(records: &mut Vec<Building>, tipo: &str, building_node: Jomi
         modifiers: modifiers,
         can_construct: String::new(), // todo
     });
+    Ok(())
 }
 
 fn process_modifier_group(
@@ -288,11 +310,12 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
     let t_building_modifiers_cols = T_COLS_BUILDING_MODIFIERS.join(", ");
 
     let sql =
-        format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
     sqlx::query(AssertSqlSafe(sql))
-        .bind(&record.tipo)
-        .bind(&record.name)
-        .bind(&record.next_building)
+        .bind(&record.grupo)
+        .bind(&record.fullname)
+        .bind(&record.building)
+        .bind(&record.level)
         .bind(&record.constrution_time)
         .bind(&record.district_level_requirement)
         .bind(&record.levy)
@@ -304,7 +327,7 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
     for name in &record.other_names {
         let sql = format!("INSERT INTO {T_BUILDING_NAMES}({t_building_names_cols}) VALUES (?, ?)");
         if let Err(_e) = sqlx::query(AssertSqlSafe(sql))
-            .bind(&record.name)
+            .bind(&record.fullname)
             .bind(name)
             .execute(&mut *tx)
             .await
@@ -318,7 +341,7 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
         let sql =
             format!("INSERT INTO {T_BUILDING_COSTS}({t_building_costs_cols}) VALUES (?, ?, ?)");
         if let Err(e) = sqlx::query(AssertSqlSafe(sql))
-            .bind(&record.name)
+            .bind(&record.fullname)
             .bind(&cost.tipo)
             .bind(&cost.value)
             .execute(&mut *tx)
@@ -340,7 +363,7 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
             let sql =
                 format!("INSERT INTO {T_BUILDING_MODIFIERS}({t_building_modifiers_cols}) VALUES (?, ?, ?, ?, ?, ?)");
             if let Err(e) = sqlx::query(AssertSqlSafe(sql))
-                .bind(&record.name)
+                .bind(&record.fullname)
                 .bind(&modifier_group.tipo)
                 .bind(&parameter_key)
                 .bind(&parameter_value)
@@ -359,24 +382,16 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
 
 async fn delete_data(tx: &mut SqliteConnection) -> Result<(), AppError> {
     let sql = format!("DELETE FROM {T_BUILDING_NAMES}");
-    sqlx::query(AssertSqlSafe(sql))
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
 
     let sql = format!("DELETE FROM {T_BUILDING_COSTS}");
-    sqlx::query(AssertSqlSafe(sql))
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
 
     let sql = format!("DELETE FROM {T_BUILDING_MODIFIERS}");
-    sqlx::query(AssertSqlSafe(sql))
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
 
     let sql = format!("DELETE FROM {T_BUILDINGS}");
-    sqlx::query(AssertSqlSafe(sql))
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
 
     Ok(())
 }
