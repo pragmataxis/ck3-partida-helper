@@ -210,7 +210,16 @@ select
 		on lower(tp.tenet) = l.key
 		or lower(tp.tenet) || '_name' = l.key
 	where tp.parameter = bm.parameter_value
-	group by tp.parameter) as parameter_text,
+	group by tp.parameter
+	UNION ALL
+	select
+		concat('Has doctrine ',string_agg(l.value, ', '))
+	from _doctrine_parameters dp
+	left join _localization l
+		on lower(dp.doctrine) = l.key
+		or lower(dp.doctrine) || '_name' = l.key
+	where dp.parameter = bm.parameter_value
+	group by dp.parameter) as parameter_text,
 	COALESCE(sv.value, bm.modifier_value) as modifier_value
 from 
 -- Inner query for trimmed_value to exist
