@@ -210,7 +210,7 @@ select
 	bm.parameter_key,
 	bm.parameter_value,
 	(select
-		concat('Has tenet ',string_agg(l.value, ', '))
+		concat('Has tenet(s): ',string_agg(l.value, ', '))
 	from _tenet_parameters tp
 	left join _localization l
 		on lower(tp.tenet) = l.key
@@ -219,7 +219,7 @@ select
 	group by tp.parameter
 	UNION ALL
 	select
-		concat('Has doctrine ',string_agg(l.value, ', '))
+		concat('Has doctrine(s): ',string_agg(l.value, ', '))
 	from _doctrine_parameters dp
 	left join _localization l
 		on lower(dp.doctrine) = l.key

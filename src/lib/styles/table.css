@@ -28,6 +28,11 @@ table {
         padding: 0;
     }
 
+    h3{
+        text-align: center;
+        margin-bottom: 0.5rem;
+    }
+
 
     /* For inputs */
 

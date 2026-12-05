@@ -161,6 +161,7 @@
         <div>{filter.parseModifier(modifier)}</div>
     {/each}
     {#each group?.paraModifiers as paraModifiers}
+        <hr />
         <h3>{paraModifiers.type}</h3>
         {#each paraModifiers?.modifierGroups as paraModifiersGroup}
             <h4>{filter.parseParameter(paraModifiersGroup)}</h4>
