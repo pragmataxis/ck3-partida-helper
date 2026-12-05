@@ -253,7 +253,16 @@ select
 			or lower(pp.tipo) || '_name' = ltipo.key
 			or 'game_concept_' || lower(pp.tipo) = ltipo.key
 		where pp.parameter = bm.parameter_value
-		group by pp.parameter)
+		group by pp.parameter
+    UNION ALL
+		select
+			concat('Has innovation(s): ',string_agg(l.value, ', '))
+		from _innovation_parameters ip
+		left join _localization l
+			on lower(ip.innovation) = l.key
+			or lower(ip.innovation) || '_name' = l.key
+		where ip.parameter = bm.parameter_value
+		group by ip.parameter)
 	END AS parameter_text,
 	bm.terrain_value,
 	bm.is_coastal_value,

@@ -17,6 +17,7 @@
         doctrine_parameters: false,
         tradition_parameters: false,
         pillar_parameters: false,
+        innovation_parameters: false,
         districts: false,
         buildings: false,
     });

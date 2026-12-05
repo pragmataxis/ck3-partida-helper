@@ -9,7 +9,7 @@ use crate::seeder::{
     buildings as BuildingSeeder, districts as DistrictSeeder, localization as LocalizationSeeder,
     script_values as ScriptValueSeeder, terrains as TerrainSeeder, tenet_parameters as TenetParameterSeeder,
     doctrine_parameters as DoctrineParameterSeeder, tradition_parameters as TraditionParameterSeeder,
-    pillar_parameters as PillarParameterSeeder
+    pillar_parameters as PillarParameterSeeder, innovation_parameters as InnovationParameterSeeder
 };
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -42,6 +42,7 @@ pub struct Seedings {
     doctrine_parameters: bool,
     tradition_parameters: bool,
     pillar_parameters: bool,
+    innovation_parameters: bool,
     districts: bool,
     buildings: bool,
 }
@@ -110,6 +111,9 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     }
     if seedings.pillar_parameters {
         PillarParameterSeeder::seed(&pool, &game_path).await?;
+    }
+    if seedings.innovation_parameters {
+        InnovationParameterSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.districts {
         DistrictSeeder::seed(&pool, &game_path).await?;
