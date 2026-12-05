@@ -14,6 +14,7 @@
         script_values: false,
         terrains: false,
         tenet_parameters: false,
+        doctrine_parameters: false,
         districts: false,
         buildings: false,
     });
@@ -41,12 +42,20 @@
 
     async function doSeeding() {
         try {
+            info="Seeding..."
             await invoke("do_seeding", {
                 seedings: seedings,
             });
-            info = "Seeded con éxito";
         } catch (e) {
             error = String(e);
+        }
+        finally{
+            if (!error){
+                info = "Seeded con éxito";
+            }
+            else{
+                info = '';
+            }
         }
     }
 

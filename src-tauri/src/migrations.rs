@@ -40,6 +40,12 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/seed-tables/004-tenet_parameters.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 7,
+            description: "create_seed_doctrine_parameters_tables",
+            sql: include_str!("../migrations/seed-tables/005-doctrine_parameters.sql"),
+            kind: MigrationKind::Up,
+        },
         // User tables
     ]
 }
