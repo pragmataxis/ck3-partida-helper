@@ -2,6 +2,7 @@
     import {
         buildingService,
         type Building,
+        type BuildingLevel,
     } from "$lib/components/modules/seeds/Building";
     import { onMount } from "svelte";
     import { filter } from "./buildingsFilter";
@@ -12,23 +13,16 @@
 
     let loading = $state(false);
     let selectedGroup = $state<Building>({
-        tipo: "00_border_forts_district_buildings",
-        name: "",
-        translated_name: "",
-        next_building: "",
-        construction_time: "",
-        levy: "",
-        max_garrison: "",
-        garrison_reinforcement_factor: "",
-        costs: [],
-        modifier_groups: [],
+        grupo: "00_border_forts_district_buildings",
+        building: "",
+        levels: [],
     });
     let group = $derived<Building[]>(
-        getBuildingsByGroup(selectedGroup?.tipo ?? ""),
+        getBuildingsByGroup(selectedGroup?.grupo ?? ""),
     );
 
     function getBuildingsByGroup(group: string): Building[] {
-        return buildings.filter((b) => b.tipo === group);
+        return buildings.filter((b) => b.grupo === group);
     }
 
     onMount(async () => {
@@ -56,43 +50,37 @@
     <div>Select a group to load its buildings (total: {groups.length})</div>
     <button
         onclick={() =>
-            console.log(buildings.find((b) => b.name == "burial_site_01"))}
+            console.log(buildings.find((b) => b.building == "burial_site"))}
     >
         púlsame por favor
     </button>
     <select bind:value={selectedGroup}>
         <option value={{ tipo: "all" }}>All</option>
         {#each groups as option}
-            <option value={option}>{option.tipo}</option>
+            <option value={option}>{option.grupo}</option>
         {/each}
     </select>
     <hr />
     {#if selectedGroup}
-        {#if selectedGroup.tipo == "all"}
+        {#if selectedGroup.grupo == "all"}
             {#each groups as g}
-                == {g.tipo} ==
-                {#each getBuildingsByGroup(g.tipo) as building, i}
-                    {@render buildTable(
-                        getBuildingsByGroup(g.tipo)[i - 1],
-                        building,
-                    )}
+                <h2>{g.grupo}</h2>
+                {#each getBuildingsByGroup(g.grupo) as building}
+                    {@render buildTable(building)}
                 {/each}
             {/each}
         {:else}
-            == {selectedGroup.tipo} ==
+            <h2>{selectedGroup.grupo}</h2>
             {#each group as building, i}
-                {@render buildTable(group[i - 1], building)}
+                {@render buildTable(building)}
             {/each}
         {/if}
     {/if}
 {/if}
 
-<!-- Debería ser buildRow más bien -->
-<!-- Level | Cost | Construction time |                 Modifiers                                           | Requirements -->
-<!-- Level | Cost | Construction time | General | Character | Province | County | Duchy capital | Market    | Requirements -->
-{#snippet buildTable(lastBuilding: Building, building: Building)}
+{#snippet buildTable(building: Building)}
     <table>
-        <caption>{building.translated_name ?? building.name}</caption>
+        <caption>{building.building}</caption>
         <thead>
             <tr>
                 <th rowspan="2">Level</th>
@@ -111,63 +99,57 @@
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td>{building.translated_name ?? building.name}</td>
-                <td>
-                    {#each building.costs as cost}<div>
-                            {filter.getBuildingCost(cost)}
-                        </div>{/each}
-                </td>
-                <td>
-                    {filter.getConstructionTime(building.construction_time)}
-                </td>
-                <td>
-                    {#each filter.getGeneralModifiers(building) as modifier}
-                        <div>{modifier}</div>
-                    {/each}
-                </td>
-                <td>
-                    {#each filter.getModifiers(
-                        building.modifier_groups,
-                        "character_modifier",
-                    ) as modifier}
-                        <div>{modifier}</div>
-                    {/each}
-                </td>
-                <td>
-                    {#each filter.getModifiers(
-                        building.modifier_groups,
-                        "province_modifier",
-                    ) as modifier}
-                        <div>{modifier}</div>
-                    {/each}
-                </td>
-                <td>
-                    {#each filter.getModifiers(
-                        building.modifier_groups,
-                        "county_modifier",
-                    ) as modifier}
-                        <div>{modifier}</div>
-                    {/each}
-                </td>
-                <td>
-                    {#each filter.getModifiers(
-                        building.modifier_groups,
-                        "duchy_capital_county_modifier",
-                    ) as modifier}
-                        <div>{modifier}</div>
-                    {/each}
-                </td>
-                <td>
-                    {#each filter.getModifiers(
-                        building.modifier_groups,
-                        "market_modifier",
-                    ) as modifier}
-                        <div>{modifier}</div>
-                    {/each}
-                </td>
-                <td></td>
-            </tr>
+            {#each building.levels as level}
+                {@render buildTableBody(level)}
+            {/each}
         </tbody>
     </table>
+{/snippet}
+
+<!-- Debería ser buildRow más bien -->
+<!-- Level | Cost | Construction time |                 Modifiers                                           | Requirements -->
+<!-- Level | Cost | Construction time | General | Character | Province | County | Duchy capital | Market    | Requirements -->
+{#snippet buildTableBody(level: BuildingLevel)}
+    <tr>
+        <td>{level.translated_name ?? level.fullname}</td>
+        <td>
+            {#each level.costs as cost}<div>
+                    {filter.getBuildingCost(cost)}
+                </div>{/each}
+        </td>
+        <td>
+            {filter.getConstructionTime(level.construction_time)}
+        </td>
+        <td>
+            {#each filter.getGeneralModifiers(level) as modifier}
+                <div>{modifier}</div>
+            {/each}
+        </td>
+        <td>
+            {#each filter.getModifiers(level.modifier_groups, "character_modifier") as modifier}
+                <div>{modifier}</div>
+            {/each}
+        </td>
+        <td>
+            {#each filter.getModifiers(level.modifier_groups, "province_modifier") as modifier}
+                <div>{modifier}</div>
+            {/each}
+        </td>
+        <td>
+            {#each filter.getModifiers(level.modifier_groups, "county_modifier") as modifier}
+                <div>{modifier}</div>
+            {/each}
+        </td>
+        <td>
+            {#each filter.getModifiers(level.modifier_groups, "duchy_capital_county_modifier") as modifier}
+                <div>{modifier}</div>
+            {/each}
+        </td>
+        <td>
+            {#each filter.getModifiers(level.modifier_groups, "market_modifier") as modifier}
+                <div>{modifier}</div>
+            {/each}
+        </td>
+        <td></td>
+    </tr>
 {/snippet}

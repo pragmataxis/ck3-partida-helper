@@ -1,10 +1,15 @@
 import { getDB } from "$lib/utils/db-connection";
 
 export interface Building {
-  tipo: string;
-  name: string;
+  grupo: string;
+  building: string,
+  levels: BuildingLevel[]
+}
+
+export interface BuildingLevel {
+  level: number,
+  fullname: string;
   translated_name: string,
-  next_building: string,
   construction_time: string,
   levy: string,
   max_garrison: string,
@@ -43,21 +48,32 @@ export const buildingService = { get, getGroup, fillBuildingsData };
 
 async function getGroup(): Promise<Building[]> {
   const db = await getDB();
-  return db.select<Building[]>(`select distinct b.tipo from _buildings b order by b.tipo`);
+  return db.select<Building[]>(`select distinct b.grupo from _buildings b order by b.grupo`);
 }
 
 async function get(): Promise<Building[]> {
   const db = await getDB();
-  return db.select<Building[]>(
+  let rawBuildings = await db.select<{
+    grupo: string,
+    fullname: string,
+    translated_name: string,
+    building: string,
+    level: number,
+    construction_time: string,
+    levy: string,
+    max_garrison: string,
+    garrison_reinforcement_factor: string
+  }[]>(
     `
 SELECT
-      b.tipo,
-      b.name,
+      b.grupo,
+      b.fullname,
       CASE
         WHEN lname.value LIKE '%$%' THEN ''
         ELSE lname.value
       END AS "translated_name",
-      b.next_building,
+	  b.building,
+	  b.level,
 	  CASE
         WHEN svct.value IS NULL THEN b.construction_time
         ELSE svct.value
@@ -75,22 +91,43 @@ SELECT
         ELSE svGarRF.value
       END AS "garrison_reinforcement_factor"
 FROM _buildings b 
-LEFT JOIN _localization lname ON b.name = lname.key
+LEFT JOIN _localization lname ON b.fullname = lname.key
 LEFT JOIN _script_values svct ON b.construction_time = svct.name
 LEFT JOIN _script_values svlevy ON b.levy = svlevy.name
 LEFT JOIN _script_values svMaxGar ON b.max_garrison = svMaxGar.name
 LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.name
     `);
-}
 
-async function fillBuildingsData(buildings: Building[]) {
-  buildings.forEach(async b => {
-    b.costs = await getCosts(b);
-    b.modifier_groups = await getModifiers(b);
+  let buildings: Building[] = [];
+  rawBuildings.forEach(async rb => {
+    let level: BuildingLevel = {
+      level: rb.level,
+      fullname: rb.fullname,
+      translated_name: rb.translated_name,
+      construction_time: rb.construction_time,
+      levy: rb.levy,
+      max_garrison: rb.max_garrison,
+      garrison_reinforcement_factor: rb.garrison_reinforcement_factor,
+      costs: [],
+      modifier_groups: []
+    };
+
+    let building = buildings.find(b => b.building === rb.building);
+    if (building){
+      building.levels.push(level);
+    }
+    else {
+      buildings.push({
+        grupo: rb.grupo,
+        building: rb.building,
+        levels: [level]
+      });
+    }
   });
+  return buildings;
 }
 
-async function getCosts(building: Building) {
+async function getCosts(fullname: string) {
   const db = await getDB();
   return db.select<BuildingCost[]>(
     `
@@ -102,8 +139,17 @@ select
 	  END AS "value"
 from _building_costs bc 
 left join _script_values sv on sv.name = bc.value
-where bc.building = '${building.name}'
+where bc.building = '${fullname}'
     `);
+}
+
+async function fillBuildingsData(buildings: Building[]){
+  buildings.forEach(b => {
+    b.levels.forEach(async bl =>{
+      bl.costs = await getCosts(bl.fullname);
+      bl.modifier_groups = await getModifiers(bl.fullname);
+    });
+  });
 }
 
 /**
@@ -121,7 +167,7 @@ where bc.building = '${building.name}'
  * @param building
  * @returns
  */
-async function getModifiers(building: Building): Promise<BuildingModifierGroup[]> {
+async function getModifiers(fullname: string): Promise<BuildingModifierGroup[]> {
   const db = await getDB();
   let allModifiers = await db.select<{
     tipo: string,
@@ -177,7 +223,7 @@ from
 		ELSE inner_bm.modifier_key
 		END AS trimmed_value
 	from _building_modifiers inner_bm
-	where inner_bm.building = '${building.name}'
+	where inner_bm.building = '${fullname}'
 ) bm
 left join _script_values sv on bm.modifier_value = sv.name
 order by bm.tipo, bm.modifier_key, "modifier_value";
@@ -195,8 +241,8 @@ order by bm.tipo, bm.modifier_key, "modifier_value";
     // si tiene parámetro 
     if (m.parameter_key) {
       // comprueba que exista, y si no, lo crea
-      if (!modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)){
-        modGroup?.paraModifiers.push({parameter: m.parameter_text, modifiers: []});
+      if (!modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)) {
+        modGroup?.paraModifiers.push({ parameter: m.parameter_text, modifiers: [] });
       }
       modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)?.modifiers.push({
         key: m.modifier_key,

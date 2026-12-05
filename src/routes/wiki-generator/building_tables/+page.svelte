@@ -31,8 +31,8 @@
 
     let loading = $state(false);
     let selectedGroup = $state<Building>({
-        tipo: "00_border_forts_district_buildings",
-        name: "",
+        grupo: "00_border_forts_district_buildings",
+        fullname: "",
         translated_name: "",
         next_building: "",
         construction_time: "",
@@ -43,11 +43,11 @@
         modifier_groups: []
     });
     let group = $derived<Building[]>(
-        getBuildingsByGroup(selectedGroup?.tipo ?? ""),
+        getBuildingsByGroup(selectedGroup?.grupo ?? ""),
     );
 
     function getBuildingsByGroup(group: string): Building[] {
-        return buildings.filter((b) => b.tipo === group);
+        return buildings.filter((b) => b.grupo === group);
     }
 
     onMount(async () => {
@@ -73,27 +73,27 @@
     <div>Loading...</div>
 {:else}
     <div>Select a group to load its buildings (total: {groups.length})</div>
-    <button onclick={() => console.log(buildings.find(b=> b.name == 'burial_site_01'))}
+    <button onclick={() => console.log(buildings.find(b=> b.fullname == 'burial_site_01'))}
         >púlsame por favor</button
     >
     <select bind:value={selectedGroup}>
         <option value={{ tipo: "all" }}>All</option>
         {#each groups as option}
-            <option value={option}>{option.tipo}</option>
+            <option value={option}>{option.grupo}</option>
         {/each}
     </select>
     <hr />
     {#if selectedGroup}
         <div class="code">
-            {#if selectedGroup.tipo == "all"}
+            {#if selectedGroup.grupo == "all"}
                 {#each groups as g}
-                    == {g.tipo} ==
-                    {#each getBuildingsByGroup(g.tipo) as building, i}
-                        {@render buildTable(getBuildingsByGroup(g.tipo)[i-1], building)}
+                    == {g.grupo} ==
+                    {#each getBuildingsByGroup(g.grupo) as building, i}
+                        {@render buildTable(getBuildingsByGroup(g.grupo)[i-1], building)}
                     {/each}
                 {/each}
             {:else}
-                == {selectedGroup.tipo} ==
+                == {selectedGroup.grupo} ==
                 {#each group as building, i}
                     {@render buildTable(group[i-1], building)}
                 {/each}
@@ -128,7 +128,7 @@
 
     <div>
         <pre>|-
-|{building.translated_name ?? building.name}
+|{building.translated_name ?? building.fullname}
 |{buildingTables.getBuildingCost(building.costs)}
 |{buildingTables.getConstructionTime(building.construction_time)}
 |{buildingTables.getGeneralModifiers(building)}
