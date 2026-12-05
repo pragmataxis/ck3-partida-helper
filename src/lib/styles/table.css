@@ -32,6 +32,9 @@ table {
         text-align: center;
         margin-bottom: 0.5rem;
     }
+    .parametrized{
+        margin-bottom: 0.5rem;
+    }
 
 
     /* For inputs */

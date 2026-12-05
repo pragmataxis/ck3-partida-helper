@@ -9,7 +9,7 @@ export const filter = {
 };
 
 function getBuildingCost(cost: BuildingCost): string {
-    return `${parseInt(cost.value)} ${cost.tipo}`;
+    return `${parseInt(cost.value)} ${cost.tipo.replace("cost_","")}`;
 }
 
 function getConstructionTime(construction_time: string): string {

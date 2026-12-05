@@ -50,12 +50,15 @@
 {:else}
     <div>Select a group to load its buildings (total: {groups.length})</div>
     <button
-        onclick={() => console.log(buildings.find((b) => b.name == "temple"))}
+        onclick={() =>
+            console.log(
+                buildings.find((b) => b.name == "administrative_palace"),
+            )}
     >
         púlsame por favor
     </button>
     <select bind:value={selectedGroup}>
-        <option value={{ tipo: "all" }}>All</option>
+        <option value={{ grupo: "all" }}>All</option>
         {#each groups as option}
             <option value={option}>{option.grupo}</option>
         {/each}
@@ -71,7 +74,7 @@
             {/each}
         {:else}
             <h2>{selectedGroup.grupo}</h2>
-            {#each group as building, i}
+            {#each group as building}
                 {@render buildTable(building)}
             {/each}
         {/if}
@@ -164,10 +167,12 @@
         <hr />
         <h3>{paraModifiers.type}</h3>
         {#each paraModifiers?.modifierGroups as paraModifiersGroup}
-            <h4>{filter.parseParameter(paraModifiersGroup)}</h4>
-            {#each paraModifiersGroup?.modifiers as modifier}
-                <div>{filter.parseModifier(modifier)}</div>
-            {/each}
+            <div class="parametrized">
+                <h4>{filter.parseParameter(paraModifiersGroup)}</h4>
+                {#each paraModifiersGroup?.modifiers as modifier}
+                    <div>{filter.parseModifier(modifier)}</div>
+                {/each}
+            </div>
         {/each}
     {/each}
 {/snippet}

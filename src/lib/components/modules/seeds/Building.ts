@@ -209,48 +209,52 @@ select
 	) as modifier_text,
 	bm.parameter_key,
 	bm.parameter_value,
-	(select
-		concat('Has tenet(s): ',string_agg(l.value, ', '))
-	from _tenet_parameters tp
-	left join _localization l
-		on lower(tp.tenet) = l.key
-		or lower(tp.tenet) || '_name' = l.key
-	where tp.parameter = bm.parameter_value
-	group by tp.parameter
-	UNION ALL
-	select
-		'Has doctrine(s): ' || string_agg(lgrupo.value||' - '|| lval.value, ', ')
-	from _doctrine_parameters dp
-	left join _localization lval
-		on lower(dp.doctrine) = lval.key
-		or lower(dp.doctrine) || '_name' = lval.key
-	left join _localization lgrupo
-		on lower(dp.grupo) = lgrupo.key
-		or lower(dp.grupo) || '_name' = lgrupo.key
-	where dp.parameter = bm.parameter_value
-	group by dp.parameter
-  UNION ALL
-	select
-		concat('Has tradition(s): ',string_agg(l.value, ', '))
-	from _tradition_parameters tp
-	left join _localization l
-		on lower(tp.tradition) = l.key
-		or lower(tp.tradition) || '_name' = l.key
-	where tp.parameter = bm.parameter_value
-	group by tp.parameter
-  UNION ALL
-	select
-		'Has pillar(s): ' || string_agg(ltipo.value||' - '|| lval.value, ', ')
-	from _pillar_parameters pp
-	left join _localization lval
-		on lower(pp.pillar) = lval.key
-		or lower(pp.pillar) || '_name' = lval.key
-	left join _localization ltipo
-		on lower(pp.tipo) = ltipo.key
-		or lower(pp.tipo) || '_name' = ltipo.key
-		or 'game_concept_' || lower(pp.tipo) = ltipo.key
-	where pp.parameter = bm.parameter_value
-	group by pp.parameter) as parameter_text,
+	CASE
+		WHEN bm.parameter_value like 'government_%' THEN (select l.value from _localization l where l.key = bm.parameter_value)
+	ELSE
+		(select
+			concat('Has tenet(s): ',string_agg(l.value, ', '))
+		from _tenet_parameters tp
+		left join _localization l
+			on lower(tp.tenet) = l.key
+			or lower(tp.tenet) || '_name' = l.key
+		where tp.parameter = bm.parameter_value
+		group by tp.parameter
+		UNION ALL
+		select
+			'Has doctrine(s): ' || string_agg(lgrupo.value||' - '|| lval.value, ', ')
+		from _doctrine_parameters dp
+		left join _localization lval
+			on lower(dp.doctrine) = lval.key
+			or lower(dp.doctrine) || '_name' = lval.key
+		left join _localization lgrupo
+			on lower(dp.grupo) = lgrupo.key
+			or lower(dp.grupo) || '_name' = lgrupo.key
+		where dp.parameter = bm.parameter_value
+		group by dp.parameter
+	  UNION ALL
+		select
+			concat('Has tradition(s): ',string_agg(l.value, ', '))
+		from _tradition_parameters tp
+		left join _localization l
+			on lower(tp.tradition) = l.key
+			or lower(tp.tradition) || '_name' = l.key
+		where tp.parameter = bm.parameter_value
+		group by tp.parameter
+	  UNION ALL
+		select
+			'Has pillar(s): ' || string_agg(ltipo.value||' - '|| lval.value, ', ')
+		from _pillar_parameters pp
+		left join _localization lval
+			on lower(pp.pillar) = lval.key
+			or lower(pp.pillar) || '_name' = lval.key
+		left join _localization ltipo
+			on lower(pp.tipo) = ltipo.key
+			or lower(pp.tipo) || '_name' = ltipo.key
+			or 'game_concept_' || lower(pp.tipo) = ltipo.key
+		where pp.parameter = bm.parameter_value
+		group by pp.parameter)
+	END AS parameter_text,
 	bm.terrain_value,
 	bm.is_coastal_value,
 	bm.is_riverside_value,

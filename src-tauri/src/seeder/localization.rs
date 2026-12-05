@@ -178,6 +178,8 @@ fn process_loc(
         "[GetTrait('",
         "').GetName( GetNullCharacter )]",
     );
+    // administrative_government
+    value = replace_get_brackets(localizations, &value, "[GetGovernment( '", "' ).GetName]");
     value = replace_get_brackets(localizations, &value, "[GetBuildingType('", "').GetName]");
     value = replace_get_brackets(localizations, &value, "[GetDistrictType('", "').GetName]");
     value = replace_concepts(localizations, &value);
