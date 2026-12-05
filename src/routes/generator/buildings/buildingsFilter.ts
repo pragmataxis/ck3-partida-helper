@@ -1,10 +1,10 @@
 import type { Building, BuildingCost, BuildingLevel, BuildingModifier, BuildingModifierGroup, BuildingParametrizedModifiers } from "$lib/components/modules/seeds/Building";
 
-export const filter = { 
-    getBuildingCost: getBuildingCost, 
-    getConstructionTime: getConstructionTime, 
+export const filter = {
+    getBuildingCost: getBuildingCost,
+    getConstructionTime: getConstructionTime,
     getGeneralModifiers: getGeneralModifiers,
-    getModifiers: getModifiers
+    parseModifier: parseModifier
 };
 
 function getBuildingCost(cost: BuildingCost): string {
@@ -35,42 +35,13 @@ function getGeneralModifiers(level: BuildingLevel): string[] {
     let modifiers: string[] = [];
     level.levy ? modifiers.push(`${parseInt(level.levy)} Levies`) : null;
     level.max_garrison ? modifiers.push(`${parseInt(level.max_garrison)} Garrison`) : null;
-    level.garrison_reinforcement_factor ? modifiers.push(`${round(parseFloat(level.garrison_reinforcement_factor)*100) + '%'} Garrison reinforcement rate`) : null;
+    level.garrison_reinforcement_factor ? modifiers.push(`${round(parseFloat(level.garrison_reinforcement_factor) * 100) + '%'} Garrison reinforcement rate`) : null;
     return modifiers;
 }
 
-function getModifiers(allModifiers: BuildingModifierGroup[], group: string): string[] {
-    let list: string[] = [];
-    let modGroup = allModifiers?.find(gm => gm.group === group);
-    getNonParaModifiers(list, modGroup);
-    /* todo
-    modGroup?.paraModifiers.forEach(pm => {
-        getParaModifiers(list, pm);
-    });
-    */
-    return list;
-}
-
-function getNonParaModifiers(list: string[], group: BuildingModifierGroup | undefined) {
-    let modifiers = group?.nonparaModifiers;
-    modifiers?.forEach(m => {
-        parseModifier(list, m);
-    });
-    return list;
-}
-
-function getParaModifiers(list: string, pm: BuildingParametrizedModifiers): string {
-    list += `\nParameter: ${pm.parameter}`;
-    pm.modifiers?.forEach(m => {
-        // todo list = parseModifier(list, m);
-    });
-    return list;
-}
-
-function parseModifier(list: string[], m: BuildingModifier) {
+function parseModifier(m: BuildingModifier): string {
     let key = `${m.keyText?.trim() ?? m.key}`;
     let tValue = '';
-
 
     let nValue = round(parseFloat(m.value));
     if (nValue > 0) {
@@ -84,9 +55,8 @@ function parseModifier(list: string[], m: BuildingModifier) {
     else {
         tValue += nValue;
     }
-    list.push(`${tValue ?? m.value} ${key}`);
+    return `${tValue ?? m.value} ${key}`;
 }
-
 
 // Helper functions
 

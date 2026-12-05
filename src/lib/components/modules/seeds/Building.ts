@@ -34,6 +34,7 @@ export interface BuildingModifierGroup {
 }
 
 export interface BuildingParametrizedModifiers {
+  tipo: string, // culture, rite, etc
   parameter: string,
   modifiers: BuildingModifier[]
 }
@@ -113,7 +114,7 @@ LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.na
     };
 
     let building = buildings.find(b => b.building === rb.building);
-    if (building){
+    if (building) {
       building.levels.push(level);
     }
     else {
@@ -143,9 +144,9 @@ where bc.building = '${fullname}'
     `);
 }
 
-async function fillBuildingsData(buildings: Building[]){
+async function fillBuildingsData(buildings: Building[]) {
   buildings.forEach(b => {
-    b.levels.forEach(async bl =>{
+    b.levels.forEach(async bl => {
       bl.costs = await getCosts(bl.fullname);
       bl.modifier_groups = await getModifiers(bl.fullname);
     });
@@ -232,17 +233,18 @@ order by bm.tipo, bm.modifier_key, "modifier_value";
 
   // por cada modificador encontrado
   allModifiers.forEach(m => {
+    let tipo = m.tipo?.replace("duchy_capital_county", "duchy capital").split("_");
     // si es de un grupo nuevo, lo crea
-    if (!modifierGroups.find(mg => mg.group === m.tipo)) {
-      modifierGroups.push({ group: m.tipo, nonparaModifiers: [], paraModifiers: [] });
+    if (!modifierGroups.find(mg => mg.group === tipo[0])) {
+      modifierGroups.push({ group: tipo[0], nonparaModifiers: [], paraModifiers: [] });
     }
-    let modGroup = modifierGroups.find(mod => mod.group === m.tipo);
+    let modGroup = modifierGroups.find(mod => mod.group === tipo[0]);
 
     // si tiene parámetro 
     if (m.parameter_key) {
       // comprueba que exista, y si no, lo crea
       if (!modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)) {
-        modGroup?.paraModifiers.push({ parameter: m.parameter_text, modifiers: [] });
+        modGroup?.paraModifiers.push({ tipo: tipo[1], parameter: m.parameter_text, modifiers: [] });
       }
       modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)?.modifiers.push({
         key: m.modifier_key,

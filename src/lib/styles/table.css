@@ -15,7 +15,7 @@ table {
         padding: 10px;
     }
 
-    tbody tr:nth-child(even) {
+    tbody tr:nth-child(odd) {
         background-color: gainsboro;
     }
 

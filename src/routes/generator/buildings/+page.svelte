@@ -3,6 +3,8 @@
         buildingService,
         type Building,
         type BuildingLevel,
+        type BuildingModifierGroup
+
     } from "$lib/components/modules/seeds/Building";
     import { onMount } from "svelte";
     import { filter } from "./buildingsFilter";
@@ -125,31 +127,23 @@
                 <div>{modifier}</div>
             {/each}
         </td>
-        <td>
-            {#each filter.getModifiers(level.modifier_groups, "character_modifier") as modifier}
-                <div>{modifier}</div>
-            {/each}
-        </td>
-        <td>
-            {#each filter.getModifiers(level.modifier_groups, "province_modifier") as modifier}
-                <div>{modifier}</div>
-            {/each}
-        </td>
-        <td>
-            {#each filter.getModifiers(level.modifier_groups, "county_modifier") as modifier}
-                <div>{modifier}</div>
-            {/each}
-        </td>
-        <td>
-            {#each filter.getModifiers(level.modifier_groups, "duchy_capital_county_modifier") as modifier}
-                <div>{modifier}</div>
-            {/each}
-        </td>
-        <td>
-            {#each filter.getModifiers(level.modifier_groups, "market_modifier") as modifier}
-                <div>{modifier}</div>
-            {/each}
-        </td>
+        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "character"))}</td>
+        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "province"))}</td>
+        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "county"))}</td>
+        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "duchy capital"))}</td>
+        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "market"))}</td>
         <td></td>
     </tr>
+{/snippet}
+
+{#snippet buildModifiers(group: BuildingModifierGroup|undefined)}
+    {#each group?.nonparaModifiers as modifier}
+        <div>{filter.parseModifier(modifier)}</div>
+    {/each}
+    {#each group?.paraModifiers as paraModifiers}
+        <h3>{paraModifiers.tipo} - {paraModifiers.parameter}</h3>
+        {#each paraModifiers?.modifiers as modifier}
+            <div>{filter.parseModifier(modifier)}</div>
+        {/each}
+    {/each}
 {/snippet}
