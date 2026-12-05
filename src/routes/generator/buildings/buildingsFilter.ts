@@ -1,9 +1,10 @@
-import type { Building, BuildingCost, BuildingLevel, Modifier, ModifierGroup, ParametrizedModifiersType } from "$lib/components/modules/seeds/Building";
+import type { Building, BuildingCost, BuildingLevel, Modifier, ModifierGroup, ParametrizedModifiers, ParametrizedModifiersType } from "$lib/components/modules/seeds/Building";
 
 export const filter = {
     getBuildingCost: getBuildingCost,
     getConstructionTime: getConstructionTime,
     getGeneralModifiers: getGeneralModifiers,
+    parseParameter: parseParameter,
     parseModifier: parseModifier
 };
 
@@ -37,6 +38,23 @@ function getGeneralModifiers(level: BuildingLevel): string[] {
     level.max_garrison ? modifiers.push(`${parseInt(level.max_garrison)} Garrison`) : null;
     level.garrison_reinforcement_factor ? modifiers.push(`${round(parseFloat(level.garrison_reinforcement_factor) * 100) + '%'} Garrison reinforcement rate`) : null;
     return modifiers;
+}
+
+function parseParameter(pm: ParametrizedModifiers): string{
+    let result: string[] = [];
+    if (pm.parameter){
+        result.push(pm.parameterText ?? pm.parameter);
+    }
+    if (pm.terrain){
+        result.push("Terrain: "+pm.terrain);
+    }
+    if (pm.is_coastal){
+        result.push("Is coastal");
+    }
+    if (pm.is_riverside){
+        result.push("Is riverside");
+    }
+    return result.join(", ");
 }
 
 function parseModifier(m: Modifier): string {

@@ -38,8 +38,11 @@ export interface ParametrizedModifiersType {
 }
 
 export interface ParametrizedModifiers {
-  parameter: string,
-  parameterText: string,
+  parameter: string | undefined | null,
+  parameterText: string | undefined | null,
+  terrain: string | undefined | null,
+  is_coastal: boolean | undefined | null,
+  is_riverside: boolean | undefined | null,
   modifiers: Modifier[]
 }
 
@@ -181,7 +184,10 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
     modifier_text: string,
     parameter_key: string,
     parameter_value: string,
-    parameter_text: string
+    parameter_text: string,
+    terrain_value: string,
+    is_coastal_value: boolean | undefined | null,
+    is_riverside_value: boolean | undefined | null
   }[]>(
     `
 select
@@ -220,6 +226,9 @@ select
 		or lower(dp.doctrine) || '_name' = l.key
 	where dp.parameter = bm.parameter_value
 	group by dp.parameter) as parameter_text,
+	bm.terrain_value,
+	bm.is_coastal_value,
+	bm.is_riverside_value,
 	COALESCE(sv.value, bm.modifier_value) as modifier_value
 from 
 -- Inner query for trimmed_value to exist
@@ -264,15 +273,25 @@ order by bm.tipo, bm.modifier_key, "modifier_value";
       }
       let modGroupPara = modGroup?.paraModifiers.find(p => p.type == tipo[1]);
 
-      // comprueba que su parámetro exista, y si no, lo crea
-      if(!modGroupPara?.modifierGroups.find(mg => mg.parameter == m.parameter_value)){
+      // comprueba que su combinación de parámetro + terrain + is_coastal + is_riverside exista, y si no, lo crea
+      if (!modGroupPara?.modifierGroups.find(mg => mg.parameter == m.parameter_value
+        && mg.terrain == m.terrain_value
+        && mg.is_coastal == m.is_coastal_value
+        && mg.is_riverside == m.is_riverside_value)) {
+
         modGroupPara?.modifierGroups.push({
           parameter: m.parameter_value,
           parameterText: m.parameter_text,
+          terrain: m.terrain_value,
+          is_coastal: m.is_coastal_value,
+          is_riverside: m.is_riverside_value,
           modifiers: []
         });
       }
-      let modGroupParaGroup = modGroupPara?.modifierGroups.find(mg => mg.parameter == m.parameter_value);
+      let modGroupParaGroup = modGroupPara?.modifierGroups.find(mg => mg.parameter == m.parameter_value
+        && mg.terrain == m.terrain_value
+        && mg.is_coastal == m.is_coastal_value
+        && mg.is_riverside == m.is_riverside_value);
 
       modGroupParaGroup?.modifiers.push({
         key: m.modifier_key,

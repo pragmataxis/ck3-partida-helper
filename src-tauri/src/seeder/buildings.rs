@@ -30,11 +30,14 @@ const T_BUILDING_COSTS: &str = "_building_costs";
 const T_COLS_BUILDING_COSTS: [&str; 3] = ["building", "tipo", "value"];
 
 const T_BUILDING_MODIFIERS: &str = "_building_modifiers";
-const T_COLS_BUILDING_MODIFIERS: [&str; 6] = [
+const T_COLS_BUILDING_MODIFIERS: [&str; 9] = [
     "building",
     "tipo", // vg. character_culture_modifier
     "parameter_key",
     "parameter_value",
+    "terrain_value",
+    "is_coastal_value",
+    "is_riverside_value",
     "modifier_key",
     "modifier_value",
 ];
@@ -69,6 +72,9 @@ struct Cost {
 struct ModifierGroup {
     tipo: String,
     parameter: Option<Parameter>,
+    terrain: Option<String>,
+    is_coastal: Option<bool>,
+    is_riverside: Option<bool>,
     modifiers: Vec<Modifier>,
 }
 
@@ -170,7 +176,9 @@ fn process_building(
             .strip_suffix("_")
             .unwrap_or(&building_node.key)
             .to_string();
-        level = building_node.key[building.len()+1..].parse::<i32>().unwrap_or(0);
+        level = building_node.key[building.len() + 1..]
+            .parse::<i32>()
+            .unwrap_or(0);
     }
 
     let mut other_names = Vec::new();
@@ -243,57 +251,44 @@ fn process_modifier_group(
         "county_holder_dynasty_perk",
     ];
     // is_riverside no parece existir como este tipo de parámetro (sí como can_construct) pero nos mantendremos alerta
-    let terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
+    let _terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
 
     let mut modifiers = Vec::new();
-    let mut parameter: Option<Parameter> = Option::None;
+    let mut parameter: Option<Parameter> = None;
+    let mut terrain: Option<String> = None;
+    let mut is_coastal: Option<bool> = None;
+    let mut is_riverside: Option<bool> = None;
 
     // Si tiene algún modifier de terreno, crea el parámetro para después por filtrarlo en el match
     let mg_nodes = &get_block_value(modifier_group_node);
-    if mg_nodes
-        .iter()
-        .any(|n| terrain_parameters.contains(&n.key.as_str()))
-    {
-        parameter = Some(Parameter {
-            key: "special".to_string(),
-            value: String::new(),
-        });
-    }
+
     for node in mg_nodes {
-        if parameter.is_some()
-            && (terrain_parameters.contains(&node.key.as_str())
-                || normal_parameters.contains(&node.key.as_str()))
-        {
-            // Cuando hay parameter de tipo terrain se guardan juntos con la key "special"
-            // Ejemplo:
-            // -not_parameter=loquesea-terrain=desert-is_coastal=false
-            if let Some(p) = &mut parameter {
-                p.value
-                    .push_str(format!("-{}={}", node.key, get_scalar_value(node)).as_str());
+        match true {
+            _ if normal_parameters.contains(&node.key.as_str()) => {
+                parameter = Some(Parameter {
+                    key: node.key.clone(),
+                    value: get_scalar_value(node),
+                })
+            },
+            _ if node.key == "terrain" => terrain = Some(get_scalar_value(node)),
+            _ if node.key == "is_coastal" => is_coastal = Some(get_scalar_value(node).eq("yes")),
+            _ if node.key == "is_riverside" => is_riverside = Some(get_scalar_value(node).eq("yes")),
+            _ => {
+                modifiers.push(Modifier {
+                    key: node.key.clone(),
+                    value: get_scalar_value(node),
+                });
             }
-        } else if normal_parameters.contains(&node.key.as_str()) {
-            if parameter.is_some() {
-                panic!(
-                    "Este grupo de modificadores tiene más de un parametro! {}",
-                    &modifier_group_node.key
-                );
-            }
-            parameter = Some(Parameter {
-                key: node.key.clone(),
-                value: get_scalar_value(node),
-            })
-        } else {
-            modifiers.push(Modifier {
-                key: node.key.clone(),
-                value: get_scalar_value(node),
-            });
         }
     }
 
     modifier_group.push(ModifierGroup {
         tipo: modifier_group_node.key.clone(),
-        parameter: parameter,
-        modifiers: modifiers,
+        parameter,
+        terrain,
+        is_coastal,
+        is_riverside,
+        modifiers,
     });
 }
 
@@ -352,21 +347,24 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
     }
 
     for modifier_group in &record.modifiers {
-        let mut parameter_key = String::new();
-        let mut parameter_value = String::new();
+        let mut parameter_key = None;
+        let mut parameter_value = None;
         if let Some(parameter) = modifier_group.parameter.as_ref() {
-            parameter_key = parameter.key.clone();
-            parameter_value = parameter.value.clone();
+            parameter_key = Some(parameter.key.clone());
+            parameter_value = Some(parameter.value.clone());
         }
 
         for modifier in &modifier_group.modifiers {
             let sql =
-                format!("INSERT INTO {T_BUILDING_MODIFIERS}({t_building_modifiers_cols}) VALUES (?, ?, ?, ?, ?, ?)");
+                format!("INSERT INTO {T_BUILDING_MODIFIERS}({t_building_modifiers_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
             if let Err(e) = sqlx::query(AssertSqlSafe(sql))
                 .bind(&record.fullname)
                 .bind(&modifier_group.tipo)
                 .bind(&parameter_key)
                 .bind(&parameter_value)
+                .bind(&modifier_group.terrain)
+                .bind(&modifier_group.is_coastal)
+                .bind(&modifier_group.is_riverside)
                 .bind(&modifier.key)
                 .bind(&modifier.value)
                 .execute(&mut *tx)

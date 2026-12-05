@@ -29,14 +29,24 @@ CREATE TABLE _building_costs (
 ) STRICT;
 
 CREATE TABLE _building_modifiers (
+    id INTEGER PRIMARY KEY,
     building TEXT NOT NULL,
     tipo TEXT NOT NULL,
-    parameter_key TEXT,
+    
+    parameter_key TEXT, --puede ser "parameter", "dynastic perk" o "trade_good"
     parameter_value TEXT,
+    terrain_value TEXT, --parámetros de terreno; por lo general estarán vacíos
+    is_coastal_value INTEGER, --bool
+    is_riverside_value INTEGER, --bool
+    
     modifier_key TEXT NOT NULL,
     modifier_value TEXT NOT NULL,
     FOREIGN KEY (building) REFERENCES _buildings("fullname"),
-    PRIMARY KEY (building, tipo, parameter_key, parameter_value, modifier_key)
+    UNIQUE (building, tipo,
+        parameter_key, parameter_value,
+        terrain_value, is_coastal_value, is_riverside_value,
+        modifier_key)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_building_modifiers_filters ON _building_modifiers (building, parameter_key);
+CREATE INDEX IF NOT EXISTS idx_building_modifiers_filters ON _building_modifiers 
+    (building, parameter_key, terrain_value, is_coastal_value, is_riverside_value);
