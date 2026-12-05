@@ -219,11 +219,14 @@ select
 	group by tp.parameter
 	UNION ALL
 	select
-		concat('Has doctrine(s): ',string_agg(l.value, ', '))
+		'Has doctrine(s): ' || string_agg(lgrupo.value||' - '|| lval.value, ', ')
 	from _doctrine_parameters dp
-	left join _localization l
-		on lower(dp.doctrine) = l.key
-		or lower(dp.doctrine) || '_name' = l.key
+	left join _localization lval
+		on lower(dp.doctrine) = lval.key
+		or lower(dp.doctrine) || '_name' = lval.key
+	left join _localization lgrupo
+		on lower(dp.grupo) = lgrupo.key
+		or lower(dp.grupo) || '_name' = lgrupo.key
 	where dp.parameter = bm.parameter_value
 	group by dp.parameter) as parameter_text,
 	bm.terrain_value,
