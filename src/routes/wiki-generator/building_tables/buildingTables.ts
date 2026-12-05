@@ -1,4 +1,4 @@
-import type { Building, BuildingCost, BuildingModifier, BuildingModifierGroup, BuildingParametrizedModifiers } from "$lib/components/modules/seeds/Building";
+import type { Building, BuildingCost, Modifier, ModifierGroup, ParametrizedModifiersType } from "$lib/components/modules/seeds/Building";
 
 export const buildingTables = { getBuildingCost: getBuildingCosts, getConstructionTime, getGeneralModifiers, getModifiers };
 
@@ -197,7 +197,7 @@ const SYMBOLS: Record<string, string> = {
     "scheme": "scheme",
 }
 
-function getModifiers(allModifiers: BuildingModifierGroup[], group: string): string {
+function getModifiers(allModifiers: ModifierGroup[], group: string): string {
     let list = "";
     let modGroup = allModifiers?.find(gm => gm.group === group);
     list = getNonParaModifiers(list, modGroup);
@@ -207,7 +207,7 @@ function getModifiers(allModifiers: BuildingModifierGroup[], group: string): str
     return list;
 }
 
-function getNonParaModifiers(list: string, group: BuildingModifierGroup | undefined): string {
+function getNonParaModifiers(list: string, group: ModifierGroup | undefined): string {
     let modifiers = group?.nonparaModifiers;
     modifiers?.forEach(m => {
         list = parseModifier(list, m);
@@ -215,7 +215,7 @@ function getNonParaModifiers(list: string, group: BuildingModifierGroup | undefi
     return list;
 }
 
-function getParaModifiers(list: string, pm: BuildingParametrizedModifiers): string {
+function getParaModifiers(list: string, pm: ParametrizedModifiersType): string {
     list += `\nParameter: ${pm.parameter}`;
     pm.modifiers?.forEach(m => {
         list = parseModifier(list, m);
@@ -223,7 +223,7 @@ function getParaModifiers(list: string, pm: BuildingParametrizedModifiers): stri
     return list;
 }
 
-function parseModifier(list: string, m: BuildingModifier): string {
+function parseModifier(list: string, m: Modifier): string {
     let key = '';
     let tValue = '';
     // Hardcoded keys (véase Building.ts)

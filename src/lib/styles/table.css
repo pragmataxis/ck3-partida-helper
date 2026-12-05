@@ -23,6 +23,11 @@ table {
         border-bottom: 2px solid black;
     }
 
+    h2, h3, h4{
+        margin: 0;
+        padding: 0;
+    }
+
 
     /* For inputs */
 

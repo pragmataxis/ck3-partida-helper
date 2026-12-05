@@ -3,8 +3,7 @@
         buildingService,
         type Building,
         type BuildingLevel,
-        type BuildingModifierGroup
-
+        type ModifierGroup,
     } from "$lib/components/modules/seeds/Building";
     import { onMount } from "svelte";
     import { filter } from "./buildingsFilter";
@@ -16,7 +15,7 @@
     let loading = $state(false);
     let selectedGroup = $state<Building>({
         grupo: "00_border_forts_district_buildings",
-        building: "",
+        name: "",
         levels: [],
     });
     let group = $derived<Building[]>(
@@ -51,8 +50,7 @@
 {:else}
     <div>Select a group to load its buildings (total: {groups.length})</div>
     <button
-        onclick={() =>
-            console.log(buildings.find((b) => b.building == "burial_site"))}
+        onclick={() => console.log(buildings.find((b) => b.name == "temple"))}
     >
         púlsame por favor
     </button>
@@ -82,7 +80,7 @@
 
 {#snippet buildTable(building: Building)}
     <table>
-        <caption>{building.building}</caption>
+        <caption>{building.name}</caption>
         <thead>
             <tr>
                 <th rowspan="2">Level</th>
@@ -127,23 +125,48 @@
                 <div>{modifier}</div>
             {/each}
         </td>
-        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "character"))}</td>
-        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "province"))}</td>
-        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "county"))}</td>
-        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "duchy capital"))}</td>
-        <td>{@render buildModifiers(level.modifier_groups.find((mg) => mg.group === "market"))}</td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find((mg) => mg.group === "character"),
+            )}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find((mg) => mg.group === "province"),
+            )}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find((mg) => mg.group === "county"),
+            )}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find(
+                    (mg) => mg.group === "duchy capital",
+                ),
+            )}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find((mg) => mg.group === "market"),
+            )}
+        </td>
         <td></td>
     </tr>
 {/snippet}
 
-{#snippet buildModifiers(group: BuildingModifierGroup|undefined)}
+{#snippet buildModifiers(group: ModifierGroup | undefined)}
     {#each group?.nonparaModifiers as modifier}
         <div>{filter.parseModifier(modifier)}</div>
     {/each}
     {#each group?.paraModifiers as paraModifiers}
-        <h3>{paraModifiers.tipo} - {paraModifiers.parameter}</h3>
-        {#each paraModifiers?.modifiers as modifier}
-            <div>{filter.parseModifier(modifier)}</div>
+        <h3>{paraModifiers.type}</h3>
+        {#each paraModifiers?.modifierGroups as paraModifiersGroup}
+            <h4>{paraModifiersGroup.parameterText ?? paraModifiersGroup.parameter}</h4>
+            {#each paraModifiersGroup?.modifiers as modifier}
+                <div>{filter.parseModifier(modifier)}</div>
+            {/each}
         {/each}
     {/each}
 {/snippet}

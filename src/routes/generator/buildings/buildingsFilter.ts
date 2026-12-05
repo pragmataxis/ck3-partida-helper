@@ -1,4 +1,4 @@
-import type { Building, BuildingCost, BuildingLevel, BuildingModifier, BuildingModifierGroup, BuildingParametrizedModifiers } from "$lib/components/modules/seeds/Building";
+import type { Building, BuildingCost, BuildingLevel, Modifier, ModifierGroup, ParametrizedModifiersType } from "$lib/components/modules/seeds/Building";
 
 export const filter = {
     getBuildingCost: getBuildingCost,
@@ -39,7 +39,7 @@ function getGeneralModifiers(level: BuildingLevel): string[] {
     return modifiers;
 }
 
-function parseModifier(m: BuildingModifier): string {
+function parseModifier(m: Modifier): string {
     let key = `${m.keyText?.trim() ?? m.key}`;
     let tValue = '';
 

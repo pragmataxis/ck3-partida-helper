@@ -2,7 +2,7 @@ import { getDB } from "$lib/utils/db-connection";
 
 export interface Building {
   grupo: string;
-  building: string,
+  name: string,
   levels: BuildingLevel[]
 }
 
@@ -17,7 +17,7 @@ export interface BuildingLevel {
   // table costs
   costs: BuildingCost[]
   // table modifiers
-  modifier_groups: BuildingModifierGroup[]
+  modifier_groups: ModifierGroup[]
 }
 
 export interface BuildingCost {
@@ -25,21 +25,25 @@ export interface BuildingCost {
   value: string
 }
 
-// its kind of a table on its own
-// character | county | duchy capital | market | province
-export interface BuildingModifierGroup {
+// group: character | county | duchy capital | market | province
+export interface ModifierGroup {
   group: string,
-  nonparaModifiers: BuildingModifier[]
-  paraModifiers: BuildingParametrizedModifiers[]
+  nonparaModifiers: Modifier[]
+  paraModifiers: ParametrizedModifiersType[]
 }
 
-export interface BuildingParametrizedModifiers {
-  tipo: string, // culture, rite, etc
+export interface ParametrizedModifiersType {
+  type: string, // culture, rite, etc
+  modifierGroups: ParametrizedModifiers[]
+}
+
+export interface ParametrizedModifiers {
   parameter: string,
-  modifiers: BuildingModifier[]
+  parameterText: string,
+  modifiers: Modifier[]
 }
 
-export interface BuildingModifier {
+export interface Modifier {
   key: string,
   keyText: string,
   value: string
@@ -113,14 +117,14 @@ LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.na
       modifier_groups: []
     };
 
-    let building = buildings.find(b => b.building === rb.building);
+    let building = buildings.find(b => b.name === rb.building);
     if (building) {
       building.levels.push(level);
     }
     else {
       buildings.push({
         grupo: rb.grupo,
-        building: rb.building,
+        name: rb.building,
         levels: [level]
       });
     }
@@ -168,7 +172,7 @@ async function fillBuildingsData(buildings: Building[]) {
  * @param building
  * @returns
  */
-async function getModifiers(fullname: string): Promise<BuildingModifierGroup[]> {
+async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
   const db = await getDB();
   let allModifiers = await db.select<{
     tipo: string,
@@ -229,7 +233,7 @@ from
 left join _script_values sv on bm.modifier_value = sv.name
 order by bm.tipo, bm.modifier_key, "modifier_value";
     `);
-  let modifierGroups: BuildingModifierGroup[] = [];
+  let modifierGroups: ModifierGroup[] = [];
 
   // por cada modificador encontrado
   allModifiers.forEach(m => {
@@ -242,11 +246,26 @@ order by bm.tipo, bm.modifier_key, "modifier_value";
 
     // si tiene parámetro 
     if (m.parameter_key) {
-      // comprueba que exista, y si no, lo crea
-      if (!modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)) {
-        modGroup?.paraModifiers.push({ tipo: tipo[1], parameter: m.parameter_text, modifiers: [] });
+      // comprueba que su tipo (rite, culture, etc) exista, y si no, lo crea
+      if (!modGroup?.paraModifiers.find(p => p.type == tipo[1])) {
+        modGroup?.paraModifiers.push({
+          type: tipo[1],
+          modifierGroups: []
+        });
       }
-      modGroup?.paraModifiers.find(p => p.parameter == m.parameter_text)?.modifiers.push({
+      let modGroupPara = modGroup?.paraModifiers.find(p => p.type == tipo[1]);
+
+      // comprueba que su parámetro exista, y si no, lo crea
+      if(!modGroupPara?.modifierGroups.find(mg => mg.parameter == m.parameter_value)){
+        modGroupPara?.modifierGroups.push({
+          parameter: m.parameter_value,
+          parameterText: m.parameter_text,
+          modifiers: []
+        });
+      }
+      let modGroupParaGroup = modGroupPara?.modifierGroups.find(mg => mg.parameter == m.parameter_value);
+
+      modGroupParaGroup?.modifiers.push({
         key: m.modifier_key,
         keyText: m.modifier_text,
         value: m.modifier_value
