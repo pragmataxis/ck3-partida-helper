@@ -161,7 +161,7 @@ async function fillBuildingsData(buildings: Building[]) {
 }
 
 /**
- * Keys without known value (hardcoded in buildingTables.ts):
+ * Keys without known value (hardcoded in buildingFilter.ts):
  * - character_capital_county_monthly_prosperity_growth_add - unable to find it
  * - character_capital_county_monthly_control_change_add - unable to find it
  * - negate_health_penalty_add - unable to find it
@@ -210,6 +210,10 @@ select
 	bm.parameter_key,
 	bm.parameter_value,
 	CASE
+		WHEN bm.parameter_key = 'county_holder_dynasty_perk' THEN 'Has dynasty perk: ' ||
+			(select l.value from _localization l 
+				where l.key = bm.parameter_value
+					or l.key = bm.parameter_value || '_name') || ' (' || bm.parameter_value || ')'
 		WHEN bm.parameter_value like 'government_%' THEN (select l.value from _localization l where l.key = bm.parameter_value)
 	ELSE
 		(select

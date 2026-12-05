@@ -58,8 +58,45 @@ function parseParameter(pm: ParametrizedModifiers): string{
 }
 
 function parseModifier(m: Modifier): string {
-    let key = `${m.keyText?.trim() ?? m.key}`;
+    let key = '';
     let tValue = '';
+
+    // Hardcoded keys (véase Building.ts)
+    switch (m.key) {
+        case 'character_capital_county_monthly_prosperity_growth_add':
+            key = 'Capital County Monthly Prosperity Growth';
+            break;
+        case 'character_capital_county_monthly_control_change_add':
+            key = 'Capital County Monthly Control';
+            break;
+        case 'negate_health_penalty_add':
+            key = 'Negate Health Penalty';
+            break;
+        case 'negate_learning_penalty_add':
+            key = 'Negated Learning Penalty';
+            break;
+        case 'build_gold_cost':
+            key = 'Construction Cost'
+            break;
+        case 'build_prestige_cost':
+            key = 'Construction Cost'
+            break;
+        case 'build_speed':
+            key = 'Construction Time'
+            break;
+        case 'different_faith_popular_opinion_mult':
+            key = 'Different Faith Popular Opinion';
+            break;
+        case 'epidemic_travel_danger':
+            key = 'Plague Danger'
+            break;
+        case 'advantage_against_coreligionists':
+            key = 'Advantage against co-religionists'
+            break;
+        // Other keys
+        default:
+            key = `${m.keyText?.trim() ?? m.key}`
+    }
 
     let nValue = round(parseFloat(m.value));
     if (nValue > 0) {
