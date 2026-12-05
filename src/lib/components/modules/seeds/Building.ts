@@ -228,7 +228,29 @@ select
 		on lower(dp.grupo) = lgrupo.key
 		or lower(dp.grupo) || '_name' = lgrupo.key
 	where dp.parameter = bm.parameter_value
-	group by dp.parameter) as parameter_text,
+	group by dp.parameter
+  UNION ALL
+	select
+		concat('Has tradition(s): ',string_agg(l.value, ', '))
+	from _tradition_parameters tp
+	left join _localization l
+		on lower(tp.tradition) = l.key
+		or lower(tp.tradition) || '_name' = l.key
+	where tp.parameter = bm.parameter_value
+	group by tp.parameter
+  UNION ALL
+	select
+		'Has pillar(s): ' || string_agg(ltipo.value||' - '|| lval.value, ', ')
+	from _pillar_parameters pp
+	left join _localization lval
+		on lower(pp.pillar) = lval.key
+		or lower(pp.pillar) || '_name' = lval.key
+	left join _localization ltipo
+		on lower(pp.tipo) = ltipo.key
+		or lower(pp.tipo) || '_name' = ltipo.key
+		or 'game_concept_' || lower(pp.tipo) = ltipo.key
+	where pp.parameter = bm.parameter_value
+	group by pp.parameter) as parameter_text,
 	bm.terrain_value,
 	bm.is_coastal_value,
 	bm.is_riverside_value,

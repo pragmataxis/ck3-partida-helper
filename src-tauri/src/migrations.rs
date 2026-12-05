@@ -46,6 +46,18 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/seed-tables/005-doctrine_parameters.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 8,
+            description: "create_seed_tradition_parameters_tables",
+            sql: include_str!("../migrations/seed-tables/006-tradition_parameters.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 9,
+            description: "create_seed_pillar_parameters_tables",
+            sql: include_str!("../migrations/seed-tables/007-pillar_parameters.sql"),
+            kind: MigrationKind::Up,
+        },
         // User tables
     ]
 }
