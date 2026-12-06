@@ -42,6 +42,9 @@ function getGeneralModifiers(level: BuildingLevel): string[] {
 
 function parseParameter(pm: ParametrizedModifiers): string{
     let result: string[] = [];
+    if (pm.trade_good){
+        result.push(`If fulfilled trade good: ${pm.trade_good_text??pm.trade_good}`)
+    }
     if (pm.parameter_value){
         result.push(pm.parameterText ?? pm.parameter_value);
     }

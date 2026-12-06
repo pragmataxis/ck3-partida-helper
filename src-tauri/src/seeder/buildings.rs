@@ -318,7 +318,7 @@ fn process_modifier_group(
     let _terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
 
     let mut modifiers = Vec::new();
-    let mut parameter: Option<Parameter> = None;
+    let mut parameter: Option<Parameter> = if trade_good.is_some() {Some(Parameter { key: "trade_good".to_string(), value: String::new() })} else {None};
     let mut terrain: Option<String> = None;
     let mut is_coastal: Option<bool> = None;
     let mut is_riverside: Option<bool> = None;

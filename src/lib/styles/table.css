@@ -36,6 +36,13 @@ table {
         margin-bottom: 0.5rem;
     }
 
+    .trade_good_requirements::before{
+        content: " ";
+    }
+    .trade_good_requirements{
+        font-size: smaller;
+    }
+
 
     /* For inputs */
 

@@ -103,6 +103,13 @@ select
 	bm.terrain_value,
 	bm.is_coastal_value,
 	bm.is_riverside_value,
+	bm.trade_good,
+	(select
+		l.value
+	from _localization l
+	where lower(l.key) = lower(bm.trade_good)
+	) as trade_good_text,
+	bm.trade_good_requirements,
 	COALESCE(sv.value, bm.modifier_value) as modifier_value
 from 
 -- Inner query for trimmed_value to exist

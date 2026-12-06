@@ -45,6 +45,9 @@ export interface ParametrizedModifiers {
   terrain: string | undefined | null,
   is_coastal: boolean | undefined | null,
   is_riverside: boolean | undefined | null,
+  trade_good: boolean | undefined | null,
+  trade_good_text: boolean | undefined | null,
+  trade_good_requirements: boolean | undefined | null,
   modifiers: Modifier[]
 }
 
@@ -189,13 +192,19 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
     parameter_text: string,
     terrain_value: string,
     is_coastal_value: boolean | undefined | null,
-    is_riverside_value: boolean | undefined | null
+    is_riverside_value: boolean | undefined | null,
+    trade_good: boolean | undefined | null,
+    trade_good_text: boolean | undefined | null,
+    trade_good_requirements: boolean | undefined | null,
   }[]>(getAllModifiersSql, [fullname]);
   let modifierGroups: ModifierGroup[] = [];
 
   // por cada modificador encontrado
   allModifiers.forEach(m => {
     let tipo = m.tipo?.replace("duchy_capital_county", "duchy capital").split("_");
+    if (tipo[1] == 'modifier'){ // o sea, cuando es genérico, típico de trade_good_need
+      tipo[1] = '';
+    }
     // si es de un grupo nuevo, lo crea
     if (!modifierGroups.find(mg => mg.group === tipo[0])) {
       modifierGroups.push({ group: tipo[0], nonparaModifiers: [], paraModifiers: [] });
@@ -213,13 +222,15 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
       }
       let modGroupPara = modGroup?.paraModifiers.find(p => p.type == tipo[1]);
 
-      // comprueba que su combinación de parámetro + terrain + is_coastal + is_riverside exista, y si no, lo crea
+      // comprueba que su combinación de parámetro + terrain + is_coastal + is_riverside + trade_good exista, y si no, lo crea
+      // toma en consideración que trade_good_requirements no hace distinguir
       if (!modGroupPara?.modifierGroups.find(mg =>
         mg.parameter_key == m.parameter_key
         && mg.parameter_value == m.parameter_value
         && mg.terrain == m.terrain_value
         && mg.is_coastal == m.is_coastal_value
-        && mg.is_riverside == m.is_riverside_value)) {
+        && mg.is_riverside == m.is_riverside_value
+        && mg.trade_good == m.trade_good)) {
 
         modGroupPara?.modifierGroups.push({
           parameter_key: m.parameter_key,
@@ -228,15 +239,19 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
           terrain: m.terrain_value,
           is_coastal: m.is_coastal_value,
           is_riverside: m.is_riverside_value,
+          trade_good: m.trade_good,
+          trade_good_text: m.trade_good_text,
+          trade_good_requirements: m.trade_good_requirements,
           modifiers: []
         });
       }
-      let modGroupParaGroup = modGroupPara?.modifierGroups.find(mg => 
+      let modGroupParaGroup = modGroupPara?.modifierGroups.find(mg =>
         mg.parameter_key == m.parameter_key
         && mg.parameter_value == m.parameter_value
         && mg.terrain == m.terrain_value
         && mg.is_coastal == m.is_coastal_value
-        && mg.is_riverside == m.is_riverside_value);
+        && mg.is_riverside == m.is_riverside_value
+        && mg.trade_good == m.trade_good);
 
       modGroupParaGroup?.modifiers.push({
         key: m.modifier_key,

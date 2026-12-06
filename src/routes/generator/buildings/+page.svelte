@@ -51,9 +51,7 @@
     <div>Select a group to load its buildings (total: {groups.length})</div>
     <button
         onclick={() =>
-            console.log(
-                buildings.find((b) => b.name == "state_granary"),
-            )}
+            console.log(buildings.find((b) => b.name == "watchtowers"))}
     >
         púlsame por favor
     </button>
@@ -168,7 +166,14 @@
         <h3>{paraModifiers.type}</h3>
         {#each paraModifiers?.modifierGroups as paraModifiersGroup}
             <div class="parametrized">
-                <h4>{filter.parseParameter(paraModifiersGroup)}</h4>
+                <h4>
+                    {filter.parseParameter(
+                        paraModifiersGroup,
+                    )}{#if paraModifiersGroup.trade_good_requirements}<span
+                            class="trade_good_requirements">
+                            ({paraModifiersGroup.trade_good_requirements})
+                        </span>{/if}
+                </h4>
                 {#each paraModifiersGroup?.modifiers as modifier}
                     <div>{filter.parseModifier(modifier)}</div>
                 {/each}
