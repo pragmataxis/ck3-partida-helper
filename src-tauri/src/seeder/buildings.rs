@@ -258,7 +258,7 @@ fn process_building(
         )
         .unwrap_or_default(),
         modifiers: modifiers,
-        can_construct: String::new(), // todo
+        can_construct: String::new(),
     });
     Ok(())
 }
@@ -312,8 +312,10 @@ fn process_modifier_group(
     trade_good: Option<String>,
     trade_good_requirements: Option<String>,
 ) {
-    // todo other parameters: province_size, holding - hasta ahora no han dado problemas
-    let normal_parameters = ["parameter", "not_parameter", "county_holder_dynasty_perk"];
+    // todo other parameters - hasta ahora no han dado problemas
+    // province_size no está probado porque market_size_modifier no se usa
+    // holding no está porque county_holding_modifier no se usa
+    let normal_parameters = ["parameter", "not_parameter", "county_holder_dynasty_perk", "province_size"];
     // is_riverside no parece existir como este tipo de parámetro (sí como can_construct) pero nos mantendremos alerta
     let _terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
 

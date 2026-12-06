@@ -1,8 +1,13 @@
-use std::{path::{Path, PathBuf}};
+use std::path::{Path, PathBuf};
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::{commands::AppError, seeder::{JominiNode, get_block_value, get_scalar_value, jomini_parser}};
+use crate::{
+    commands::AppError,
+    seeder::{
+        get_block_value, get_child_value_string, get_scalar_value, jomini_parser, JominiNode,
+    },
+};
 
 const T_DISTRICTS: &str = "_districts";
 const T_COLS_DISTRICTS: [&str; 3] = ["name", "tipo", "can_be_replaced"];
@@ -10,10 +15,13 @@ const T_COLS_DISTRICTS: [&str; 3] = ["name", "tipo", "can_be_replaced"];
 const T_DISTRICT_BUILDINGS: &str = "_district_buildings";
 const T_COLS_DISTRICT_BUILDINGS: [&str; 3] = ["district", "building", "is_primary"];
 
+const T_DISTRICT_NAMES: &str = "_district_names";
+const T_COLS_DISTRICT_NAMES: [&str; 2] = ["base_name", "name"];
+
 #[derive(Debug)] // para debuggear con :?
 struct District {
     name: String,
-    other_names: Vec<String>, // todo, better than hashset bcs its small
+    other_names: Vec<String>,
     tipo: String,
     can_be_replaced: bool,
     buildings: Vec<DistrictBuilding>, // 1st level of all buildable buildings (not including primary)
@@ -26,7 +34,7 @@ struct DistrictBuilding {
     is_primary: bool,
 }
 
-pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError>{
+pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
     println!("Seeding DISTRICTS...");
 
     let mut del_tx = pool.begin().await?;
@@ -56,7 +64,11 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError>{
 }
 
 async fn process_file(records: &mut Vec<District>, filepath: PathBuf) -> Result<(), AppError> {
-    if filepath.extension().expect("Error al tomar la extensión del archivo").eq("txt") {
+    if filepath
+        .extension()
+        .expect("Error al tomar la extensión del archivo")
+        .eq("txt")
+    {
         // Parse
         let file_districts = jomini_parser(filepath);
 
@@ -68,16 +80,31 @@ async fn process_file(records: &mut Vec<District>, filepath: PathBuf) -> Result<
     Ok(())
 }
 
-fn process_district(records: &mut Vec<District>, district_node: JominiNode) -> Result<(), AppError> {
+fn process_district(
+    records: &mut Vec<District>,
+    district_node: JominiNode,
+) -> Result<(), AppError> {
     let nodes = get_block_value(&district_node);
 
     let mut tipo = String::from("regular");
+    let mut other_names = Vec::new();
     let mut can_be_replaced = true;
     let mut buildings: Vec<DistrictBuilding> = Vec::new();
 
     // todo lo mismo pero con culture_modifier
     for node in &nodes {
-        match node.key.as_str(){
+        match node.key.as_str() {
+            "triggered_name" => {
+                other_names.push(
+                    get_child_value_string(&get_block_value(node), "reference")
+                        .unwrap()
+                        .strip_prefix('"')
+                        .unwrap()
+                        .strip_suffix('"')
+                        .unwrap()
+                        .to_string(),
+                );
+            }
             "type" => tipo = get_scalar_value(node),
             "can_be_replaced" => can_be_replaced = get_scalar_value(node) == ("yes"),
             "primary_building" => buildings.push(DistrictBuilding {
@@ -85,13 +112,13 @@ fn process_district(records: &mut Vec<District>, district_node: JominiNode) -> R
                 is_primary: true,
             }),
             "buildings" => process_buildings(&mut buildings, &node),
-            _ => ()
+            _ => (),
         }
     }
 
     records.push(District {
         name: district_node.key,
-        other_names: vec![],
+        other_names,
         tipo: tipo,
         can_be_replaced: can_be_replaced,
         buildings: buildings,
@@ -113,6 +140,7 @@ fn process_buildings(buildings: &mut Vec<DistrictBuilding>, buildings_node: &Jom
 
 async fn insert_data(tx: &mut SqliteConnection, record: &District) -> Result<(), AppError> {
     let t_districts_cols = T_COLS_DISTRICTS.join(", ");
+    let t_district_names_cols = T_COLS_DISTRICT_NAMES.join(", ");
     let t_district_buildings_cols = T_COLS_DISTRICT_BUILDINGS.join(", ");
 
     let sql = format!("INSERT INTO {T_DISTRICTS}({t_districts_cols}) VALUES (?, ?, ?)");
@@ -122,6 +150,19 @@ async fn insert_data(tx: &mut SqliteConnection, record: &District) -> Result<(),
         .bind(record.can_be_replaced)
         .execute(&mut *tx)
         .await?;
+
+    for name in &record.other_names {
+        let sql = format!("INSERT INTO {T_DISTRICT_NAMES}({t_district_names_cols}) VALUES (?, ?)");
+        if let Err(_e) = sqlx::query(AssertSqlSafe(sql))
+            .bind(&record.name)
+            .bind(&name)
+            .execute(&mut *tx)
+            .await
+        {
+            // Do nothing (para no enguarrar el log) - todo lo suyo sería guardar los triggered_name por la razón con las que se triggean
+            //eprintln!("Failed to insert '{}': {}", name, e);
+        }
+    }
 
     for building in &record.buildings {
         let sql = format!(
@@ -139,15 +180,14 @@ async fn insert_data(tx: &mut SqliteConnection, record: &District) -> Result<(),
 }
 
 async fn delete_data(tx: &mut SqliteConnection) -> Result<(), AppError> {
+    let sql = format!("DELETE FROM {T_DISTRICT_NAMES}");
+    sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
+
     let sql = format!("DELETE FROM {T_DISTRICT_BUILDINGS}");
-    sqlx::query(AssertSqlSafe(sql))
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
 
     let sql = format!("DELETE FROM {T_DISTRICTS}");
-    sqlx::query(AssertSqlSafe(sql))
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
 
     Ok(())
 }

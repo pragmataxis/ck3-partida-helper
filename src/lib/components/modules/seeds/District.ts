@@ -9,11 +9,12 @@ export interface DistrictTipo {
 export interface District {
   name: string;
   translated_name: string,
+  other_names: string,
   primary_building: string,
   buildings: string[]
 }
 
-export const districtService = { get, getTipos, fillBuildings, getBuildingDistricts };
+export const districtService = { get, getTipos, fillBuildings, fillOtherNames, getBuildingDistricts };
 
 // Sabemos a ciencia cierta que cada distrito tiene uno, y sólo uno (ni zero ni más) edificios principales (comprobado mediante sql)
 async function get(): Promise<DistrictTipo[]> {
@@ -43,6 +44,7 @@ order by tipo, d.name
     dt?.districts.push({
       name: r.name,
       translated_name: r.translated_name,
+      other_names: "",
       primary_building: r.primary_building,
       buildings: []
     });
@@ -86,4 +88,23 @@ select db.district, db.building from
 order by db.district, db.building
 `);
   return result.map(r => ({grupo: r.district, name: r.building, levels: []}));
+}
+
+async function fillOtherNames(districtTipos: DistrictTipo[]) {
+  districtTipos.forEach(dt => {
+    dt.districts.forEach(async d => {
+      d.other_names = await getOtherNames(d.name);
+    });
+  });
+}
+
+async function getOtherNames(base_name: string): Promise<string> {
+  const db = await getDB();
+  let names = await db.select<{ value: string }[]>(
+    `
+select l.value from _district_names dn 
+left join _localization l on dn.name = l.key
+where dn.base_name = $1
+    `, [base_name]);
+  return names.map(n => n.value).join(", ");
 }

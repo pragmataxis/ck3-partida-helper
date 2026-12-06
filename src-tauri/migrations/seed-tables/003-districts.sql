@@ -12,5 +12,13 @@ CREATE TABLE _district_buildings(
     is_primary INTEGER DEFAULT false,
     PRIMARY KEY (district, building),
     FOREIGN KEY (district) REFERENCES _districts("name")
-)
+) STRICT;
 
+CREATE INDEX idx_district_buildings ON _district_buildings(district, building);
+
+CREATE TABLE _district_names (
+    base_name TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    PRIMARY KEY (base_name, name),
+    FOREIGN KEY (base_name) REFERENCES _districts("name")
+) STRICT;

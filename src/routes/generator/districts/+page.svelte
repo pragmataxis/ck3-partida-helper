@@ -22,6 +22,7 @@
             loading = true;
             tipos = await districtService.getTipos();
             districtTipos = await districtService.get();
+            await districtService.fillOtherNames(districtTipos);
             await districtService.fillBuildings(districtTipos);
         } catch (e) {
             error = String(e);
@@ -72,7 +73,14 @@
         <tbody>
             {#each districtTipo?.districts as district}
                 <tr>
-                    <td>{district.translated_name ?? district.name}</td>
+                    <td>
+                        {district.translated_name ??
+                            district.name}{#if district.other_names}<span
+                                class="other_names"
+                            >
+                                ({district.other_names})
+                            </span>{/if}
+                    </td>
                     <td>{district.primary_building}</td>
                     <td>
                         {#each district.buildings as building}
