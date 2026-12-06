@@ -42,8 +42,8 @@ function getGeneralModifiers(level: BuildingLevel): string[] {
 
 function parseParameter(pm: ParametrizedModifiers): string{
     let result: string[] = [];
-    if (pm.parameter){
-        result.push(pm.parameterText ?? pm.parameter);
+    if (pm.parameter_value){
+        result.push(pm.parameterText ?? pm.parameter_value);
     }
     if (pm.terrain){
         result.push("Terrain: "+pm.terrain);

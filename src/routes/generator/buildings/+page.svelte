@@ -52,7 +52,7 @@
     <button
         onclick={() =>
             console.log(
-                buildings.find((b) => b.name == "administrative_palace"),
+                buildings.find((b) => b.name == "state_granary"),
             )}
     >
         púlsame por favor
