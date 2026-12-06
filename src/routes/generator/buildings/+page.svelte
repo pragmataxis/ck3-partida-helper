@@ -41,6 +41,8 @@
 </script>
 
 <h1>Building tables</h1>
+<div>Valores cuando los edificios están activos</div>
+<br>
 {#if error}
     <p style="color: red">{error}</p>
 {/if}
