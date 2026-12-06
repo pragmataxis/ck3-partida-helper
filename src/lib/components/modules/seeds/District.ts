@@ -21,7 +21,13 @@ async function get(): Promise<DistrictTipo[]> {
   let result = await db.select<{ name: string, translated_name: string, tipo: string, primary_building: string }[]>(`
 select d.name, l.value as 'translated_name', d.tipo, db.building as 'primary_building' 
 from _districts d
-left join _district_buildings db on d.name = db.district
+left join
+	--para que db.building sea b.building y no b.fullname del primer nivel
+	(select db.district, b.building, db.is_primary
+	from _district_buildings db
+	inner join _buildings b on db.building = b.fullname
+	group by b.building)
+as db on d.name = db.district
 left join _localization l on l.key = d.name
 where db.is_primary is true
 order by tipo, d.name
@@ -57,7 +63,14 @@ async function fillBuildings(districtTipos: DistrictTipo[]) {
   districtTipos.forEach(dt => {
     dt.districts.forEach(async d => {
       let result = await db.select<{ building: string; }[]>(`
-select building from _district_buildings where district = $1
+select db.building from 
+	--para que db.building sea b.building y no b.fullname del primer nivel
+	(select db.district, b.building, db.is_primary
+	from _district_buildings db
+	inner join _buildings b on db.building = b.fullname
+	group by b.building)
+as db where db.district = $1
+and db.is_primary is false
 `, [d.name]);
       d.buildings = result.map(r => r.building);
     })
