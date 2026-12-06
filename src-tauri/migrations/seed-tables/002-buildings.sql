@@ -38,6 +38,8 @@ CREATE TABLE _building_modifiers (
     terrain_value TEXT, --parámetros de terreno; por lo general estarán vacíos
     is_coastal_value INTEGER, --bool
     is_riverside_value INTEGER, --bool
+    trade_good TEXT, -- trade good necesario para que aplique este modifier,
+    trade_good_requirements TEXT, --requirements para que el need esté activo
     
     modifier_key TEXT NOT NULL,
     modifier_value TEXT NOT NULL,

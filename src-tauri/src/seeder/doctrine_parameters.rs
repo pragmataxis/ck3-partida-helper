@@ -65,11 +65,11 @@ async fn process_file(
     for node in nodes {
         let mut parameters = Vec::new();
         let block = &get_block_value(&node);
-        for p in get_child_value_block(block, "parameters") {
+        for p in get_child_value_block(block, "parameters").unwrap_or_default() {
             parameters.push(p.key); // lista de keys
         }
         records.insert(DoctrineParameters {
-            grupo: get_child_value_string(block, "doctrine_group_type"),
+            grupo: get_child_value_string(block, "doctrine_group_type").unwrap(),
             doctrine: node.key,
             parameters: parameters,
         });

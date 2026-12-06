@@ -59,7 +59,7 @@ async fn process_file(
     let nodes = jomini_parser(filepath);
     for node in nodes {
         let mut parameters = Vec::new();
-        for p in get_child_value_block(&get_block_value(&node), "parameters") {
+        for p in get_child_value_block(&get_block_value(&node), "parameters").unwrap_or_default() {
             parameters.push(p.key); // lista de keys
         }
         records.insert(node.key, parameters);

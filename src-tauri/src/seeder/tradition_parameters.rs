@@ -65,11 +65,11 @@ async fn process_file(
     for node in nodes {
         let mut parameters = Vec::new();
         let block = &get_block_value(&node);
-        for p in get_child_value_block(block, "parameters") {
+        for p in get_child_value_block(block, "parameters").unwrap_or_default() {
             parameters.push(p.key); // lista de keys. ojo! llevan = yes, estoy asumiendo que no hay ninguna = no
         }
         records.insert(TraditionParameters {
-            category: get_child_value_string(block, "category"),
+            category: get_child_value_string(block, "category").unwrap(),
             tradition: node.key,
             parameters: parameters,
         });

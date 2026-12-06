@@ -6,7 +6,8 @@ use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 use crate::{
     commands::AppError,
     seeder::{
-        get_block_value, get_child_value_string, get_scalar_value, jomini_parser, JominiNode,
+        get_block_value, get_child_value_block, get_child_value_string, get_scalar_value,
+        jomini_parser, JominiNode,
     },
 };
 
@@ -30,7 +31,7 @@ const T_BUILDING_COSTS: &str = "_building_costs";
 const T_COLS_BUILDING_COSTS: [&str; 3] = ["building", "tipo", "value"];
 
 const T_BUILDING_MODIFIERS: &str = "_building_modifiers";
-const T_COLS_BUILDING_MODIFIERS: [&str; 9] = [
+const T_COLS_BUILDING_MODIFIERS: [&str; 11] = [
     "building",
     "tipo", // vg. character_culture_modifier
     "parameter_key",
@@ -38,6 +39,8 @@ const T_COLS_BUILDING_MODIFIERS: [&str; 9] = [
     "terrain_value",
     "is_coastal_value",
     "is_riverside_value",
+    "trade_good",
+    "trade_good_requirements",
     "modifier_key",
     "modifier_value",
 ];
@@ -75,6 +78,8 @@ struct ModifierGroup {
     terrain: Option<String>,
     is_coastal: Option<bool>,
     is_riverside: Option<bool>,
+    trade_good: Option<String>,
+    trade_good_requirements: Option<String>,
     modifiers: Vec<Modifier>,
 }
 
@@ -159,6 +164,22 @@ async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) -> Result<
     Ok(())
 }
 
+// list from _buildings.info
+const TRADE_GOOD_NEED_REQUIREMENTS: [&str; 12] = [
+    "culture_parameter",
+    "not_culture_parameter",
+    "rite_parameter",
+    "not_rite_parameter",
+    "goverment_flag",
+    "situation_parameter",
+    "dynasty_perk",
+    "province_size",
+    "terrain",
+    "is_coastal",
+    "is_riverside",
+    "potential_trade_good",
+];
+
 fn process_building(
     records: &mut Vec<Building>,
     grupo: &str,
@@ -190,6 +211,7 @@ fn process_building(
             _ if node.key.eq("triggered_name") => {
                 other_names.push(
                     get_child_value_string(&get_block_value(node), "reference")
+                        .unwrap()
                         .strip_prefix('"')
                         .unwrap()
                         .strip_suffix('"')
@@ -211,9 +233,9 @@ fn process_building(
                     });
                 }
             }
-            _ if node.key.contains("modifier") => {
-                process_modifier_group(&mut modifiers, node);
-            }
+            _ if node.key.eq("trade_good_need") => process_trade_good_modifiers(node, &mut modifiers),
+            _ if node.key.contains("modifier") => 
+                process_modifier_group(&mut modifiers, node, None, None),
             _ => {}
         }
     }
@@ -224,32 +246,74 @@ fn process_building(
         building: building,
         level: level,
         other_names: other_names,
-        constrution_time: get_child_value_string(&nodes, "construction_time"),
+        constrution_time: get_child_value_string(&nodes, "construction_time").unwrap_or_default(),
         costs: costs,
-        district_level_requirement: get_child_value_string(&nodes, "district_level_requirement"),
-        levy: get_child_value_string(&nodes, "levy"),
-        max_garrison: get_child_value_string(&nodes, "max_garrison"),
+        district_level_requirement: get_child_value_string(&nodes, "district_level_requirement")
+            .unwrap_or_default(),
+        levy: get_child_value_string(&nodes, "levy").unwrap_or_default(),
+        max_garrison: get_child_value_string(&nodes, "max_garrison").unwrap_or_default(),
         garrison_reinforcement_factor: get_child_value_string(
             &nodes,
             "garrison_reinforcement_factor",
-        ),
+        )
+        .unwrap_or_default(),
         modifiers: modifiers,
         can_construct: String::new(), // todo
     });
     Ok(())
 }
 
+fn process_trade_good_modifiers(node: &JominiNode, modifiers: &mut Vec<ModifierGroup>) {
+    // Extra modifier that gets applied if a trade good need is fulfilled.
+    let trade_good_need = get_block_value(node);
+
+    let mut trade_good: Option<String> = None;
+    let mut trade_good_requirements_list: Vec<String> = Vec::new();
+
+    // Así porque hay que pasar por los requirements igualmente.
+    for inner_node in &trade_good_need {
+        match true {
+            _ if inner_node.key.eq("trade_good") => {
+                trade_good = Some(get_scalar_value(&inner_node))
+            }
+            _ if inner_node.key.eq("trade_good_category") => {
+                trade_good = Some(get_scalar_value(&inner_node))
+            }
+            _ if TRADE_GOOD_NEED_REQUIREMENTS.contains(&inner_node.key.as_str()) => {
+                trade_good_requirements_list.push(format!(
+                    "{}: {}",
+                    inner_node.key,
+                    get_scalar_value(&inner_node)
+                ));
+            }
+            _ => (),
+        }
+    }
+
+    let trade_good_requirements = if trade_good_requirements_list.is_empty() {
+        None
+    } else {
+        Some(trade_good_requirements_list.join(", "))
+    };
+
+    for tgn_modifier in get_child_value_block(&trade_good_need, "modifiers").unwrap() {
+        process_modifier_group(
+            modifiers,
+            &tgn_modifier,
+            trade_good.clone(),
+            trade_good_requirements.clone(),
+        );
+    }
+}
+
 fn process_modifier_group(
     modifier_group: &mut Vec<ModifierGroup>,
     modifier_group_node: &JominiNode,
+    trade_good: Option<String>,
+    trade_good_requirements: Option<String>,
 ) {
     // todo other parameters: province_size, holding - hasta ahora no han dado problemas
-    let normal_parameters = [
-        "parameter",
-        "not_parameter",
-        "trade_good",
-        "county_holder_dynasty_perk",
-    ];
+    let normal_parameters = ["parameter", "not_parameter", "county_holder_dynasty_perk"];
     // is_riverside no parece existir como este tipo de parámetro (sí como can_construct) pero nos mantendremos alerta
     let _terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
 
@@ -269,10 +333,12 @@ fn process_modifier_group(
                     key: node.key.clone(),
                     value: get_scalar_value(node),
                 })
-            },
+            }
             _ if node.key == "terrain" => terrain = Some(get_scalar_value(node)),
             _ if node.key == "is_coastal" => is_coastal = Some(get_scalar_value(node).eq("yes")),
-            _ if node.key == "is_riverside" => is_riverside = Some(get_scalar_value(node).eq("yes")),
+            _ if node.key == "is_riverside" => {
+                is_riverside = Some(get_scalar_value(node).eq("yes"))
+            }
             _ => {
                 modifiers.push(Modifier {
                     key: node.key.clone(),
@@ -288,6 +354,8 @@ fn process_modifier_group(
         terrain,
         is_coastal,
         is_riverside,
+        trade_good,
+        trade_good_requirements,
         modifiers,
     });
 }
@@ -303,6 +371,7 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
     let t_building_names_cols = T_COLS_BUILDING_NAMES.join(", ");
     let t_building_costs_cols = T_COLS_BUILDING_COSTS.join(", ");
     let t_building_modifiers_cols = T_COLS_BUILDING_MODIFIERS.join(", ");
+    let tbmc_interrogation = T_COLS_BUILDING_MODIFIERS.map(|_| "?").join(", ");
 
     let sql =
         format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
@@ -356,7 +425,7 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
 
         for modifier in &modifier_group.modifiers {
             let sql =
-                format!("INSERT INTO {T_BUILDING_MODIFIERS}({t_building_modifiers_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                format!("INSERT INTO {T_BUILDING_MODIFIERS}({t_building_modifiers_cols}) VALUES ({tbmc_interrogation})");
             if let Err(e) = sqlx::query(AssertSqlSafe(sql))
                 .bind(&record.fullname)
                 .bind(&modifier_group.tipo)
@@ -365,6 +434,8 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
                 .bind(&modifier_group.terrain)
                 .bind(&modifier_group.is_coastal)
                 .bind(&modifier_group.is_riverside)
+                .bind(&modifier_group.trade_good)
+                .bind(&modifier_group.trade_good_requirements)
                 .bind(&modifier.key)
                 .bind(&modifier.value)
                 .execute(&mut *tx)

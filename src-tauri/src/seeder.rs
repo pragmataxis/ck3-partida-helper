@@ -73,29 +73,23 @@ fn get_block_value(node: &JominiNode) -> Vec<JominiNode> {
 /**
  * Devuelve el Value del JominiNode con la key dada
  * sabiendo que este es de tipo Scalar(String).
- *
- * Si no lo encuentra devuelve in String vacío
  */
-fn get_child_value_string(nodes: &Vec<JominiNode>, child_key: &str) -> String {
+fn get_child_value_string(nodes: &Vec<JominiNode>, child_key: &str) -> Option<String> {
     nodes
         .iter()
         .find(|c| c.key == child_key)
         .map(get_scalar_value)
-        .unwrap_or_default()
 }
 
 /**
  * Devuelve el Value del JominiNode con la key dada
  * sabiendo que este es de tipo Block(Vector).
- *
- * Si no lo encuentra devuelve in String vacío
  */
-fn get_child_value_block(nodes: &Vec<JominiNode>, child_key: &str) -> Vec<JominiNode> {
+fn get_child_value_block(nodes: &Vec<JominiNode>, child_key: &str) -> Option<Vec<JominiNode>> {
     nodes
         .iter()
         .find(|c| c.key == child_key)
         .map(get_block_value)
-        .unwrap_or_default()
 }
 
 /// Strips comments and whitespace and tokenizes the file:
