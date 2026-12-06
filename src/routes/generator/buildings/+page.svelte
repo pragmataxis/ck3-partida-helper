@@ -31,6 +31,7 @@
             loading = true;
             groups = await buildingService.getGroup();
             buildings = await buildingService.get();
+            await buildingService.fillNames(buildings);
             await buildingService.fillBuildingsData(buildings);
         } catch (e) {
             error = String(e);
@@ -53,7 +54,7 @@
     <div>Select a group to load its buildings (total: {groups.length})</div>
     <button
         onclick={() =>
-            console.log(buildings.find((b) => b.name == "watchtowers"))}
+            console.log(buildings.find((b) => b.name == "ambassadorial_residences"))}
     >
         púlsame por favor
     </button>
@@ -103,18 +104,17 @@
         </thead>
         <tbody>
             {#each building.levels as level}
-                {@render buildTableBody(level)}
+                {@render buildRow(level)}
             {/each}
         </tbody>
     </table>
 {/snippet}
 
-<!-- Debería ser buildRow más bien -->
 <!-- Level | Cost | Construction time |                 Modifiers                                           | Requirements -->
 <!-- Level | Cost | Construction time | General | Character | Province | County | Duchy capital | Market    | Requirements -->
-{#snippet buildTableBody(level: BuildingLevel)}
+{#snippet buildRow(level: BuildingLevel)}
     <tr>
-        <td>{level.translated_name ?? level.fullname}</td>
+        <td>{level.translated_name ?? level.fullname}{#if level.other_names}<span class="other_names">({level.other_names})</span>{/if}</td>
         <td>
             {#each level.costs as cost}<div>
                     {filter.getBuildingCost(cost)}

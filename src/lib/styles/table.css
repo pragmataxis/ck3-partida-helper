@@ -43,6 +43,11 @@ table {
         font-size: smaller;
     }
 
+    .other_names{
+        display: block;
+        font-size: smaller;
+    }
+
 
     /* For inputs */
 

@@ -11,6 +11,7 @@ export interface BuildingLevel {
   level: number,
   fullname: string;
   translated_name: string,
+  other_names: string,
   construction_time: string,
   levy: string,
   max_garrison: string,
@@ -57,7 +58,7 @@ export interface Modifier {
   value: string
 }
 
-export const buildingService = { get, getGroup, fillBuildingsData };
+export const buildingService = { get, getGroup, fillNames: fillOtherNames, fillBuildingsData };
 
 async function getGroup(): Promise<Building[]> {
   const db = await getDB();
@@ -117,6 +118,7 @@ LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.na
       level: rb.level,
       fullname: rb.fullname,
       translated_name: rb.translated_name,
+      other_names: "",
       construction_time: rb.construction_time,
       levy: rb.levy,
       max_garrison: rb.max_garrison,
@@ -154,6 +156,30 @@ from _building_costs bc
 left join _script_values sv on sv.name = bc.value
 where bc.building = $1
     `, [fullname]);
+}
+
+async function fillOtherNames(buildings: Building[]) {
+  buildings.forEach(b => {
+    b.levels.forEach(async bl => {
+      bl.other_names = await getOtherNames(bl.fullname);
+    });
+  });
+}
+
+/**
+ * Gets *all* names (including base_name)
+ * @param base_name 
+ * @returns 
+ */
+async function getOtherNames(base_name: string): Promise<string> {
+  const db = await getDB();
+  let names = await db.select<{ value: string }[]>(
+    `
+select l.value from _building_names bn 
+left join _localization l on bn.name = l.key
+where bn.base_name = $1
+    `, [base_name]);
+  return names.map(n => n.value).join(", ");
 }
 
 async function fillBuildingsData(buildings: Building[]) {
@@ -202,7 +228,7 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
   // por cada modificador encontrado
   allModifiers.forEach(m => {
     let tipo = m.tipo?.replace("duchy_capital_county", "duchy capital").split("_");
-    if (tipo[1] == 'modifier'){ // o sea, cuando es genérico, típico de trade_good_need
+    if (tipo[1] == 'modifier') { // o sea, cuando es genérico, típico de trade_good_need
       tipo[1] = '';
     }
     // si es de un grupo nuevo, lo crea
@@ -229,7 +255,7 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
         && mg.terrain == m.terrain_value
         && mg.is_coastal == m.is_coastal_value
         && mg.is_riverside == m.is_riverside_value
-        && mg.trade_good == m.trade_good 
+        && mg.trade_good == m.trade_good
         && mg.trade_good_requirements == m.trade_good_requirements)) {
 
         modGroupPara?.modifierGroups.push({
