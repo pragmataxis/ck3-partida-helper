@@ -1,0 +1,65 @@
+import { getDB } from "$lib/utils/db-connection";
+import type { Building } from "./Building";
+
+export interface DistrictTipo {
+  tipo: string,
+  districts: District[]
+}
+
+export interface District {
+  name: string;
+  translated_name: string,
+  primary_building: string,
+  buildings: string[]
+}
+
+export const districtService = { get, getTipos, fillBuildings };
+
+// Sabemos a ciencia cierta que cada distrito tiene uno, y sólo uno (ni zero ni más) edificios principales (comprobado mediante sql)
+async function get(): Promise<DistrictTipo[]> {
+  const db = await getDB();
+  let result = await db.select<{ name: string, translated_name: string, tipo: string, primary_building: string }[]>(`
+select d.name, l.value as 'translated_name', d.tipo, db.building as 'primary_building' 
+from _districts d
+left join _district_buildings db on d.name = db.district
+left join _localization l on l.key = d.name
+where db.is_primary is true
+order by tipo, d.name
+  `);
+
+  let districtTipos: DistrictTipo[] = [];
+  result.forEach(r => {
+    // Si no existe el tipo, lo crea
+    if (!districtTipos.find(dt => dt.tipo == r.tipo)) {
+      districtTipos.push({ tipo: r.tipo, districts: [] });
+    }
+    let dt = districtTipos.find(dt => dt.tipo == r.tipo);
+
+    dt?.districts.push({
+      name: r.name,
+      translated_name: r.translated_name,
+      primary_building: r.primary_building,
+      buildings: []
+    });
+  });
+
+  return districtTipos;
+}
+
+async function getTipos(): Promise<string[]> {
+  const db = await getDB();
+  let result = await db.select<{ tipo: string }[]>(`select distinct tipo from _districts order by tipo`);
+  return result.map(r => r.tipo);
+}
+
+async function fillBuildings(districtTipos: DistrictTipo[]) {
+  const db = await getDB();
+  districtTipos.forEach(dt => {
+    dt.districts.forEach(async d => {
+      let result = await db.select<{ building: string; }[]>(`
+select building from _district_buildings where district = $1
+`, [d.name]);
+      d.buildings = result.map(r => r.building);
+    })
+  });
+}
