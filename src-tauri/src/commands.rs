@@ -81,6 +81,10 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         .get("game-path")
         .and_then(|v| v.as_str().map(String::from))
         .expect("Failed to get game-path from store");
+    let language: String = store
+        .get("language")
+        .and_then(|v| v.as_str().map(String::from))
+        .unwrap_or(String::from("english"));
 
     // No sirve sqlite:partidahelper.db porque toma la ruta src-tauri/
     let app_data_dir = app.path().app_data_dir().unwrap();
@@ -94,7 +98,7 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         .expect("Error al conectar con la DB");
 
     if seedings.localization {
-        LocalizationSeeder::seed(&pool, &game_path).await?;
+        LocalizationSeeder::seed(&language, &pool, &game_path).await?;
     }
     if seedings.script_values {
         ScriptValueSeeder::seed(&pool, &game_path).await?;

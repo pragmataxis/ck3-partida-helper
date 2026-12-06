@@ -6,8 +6,10 @@
 
     let info = $state("");
     let error = $state("");
+
     let store: Store;
     let gamePath = $state<string>("");
+    let language = $state<string>("");
 
     let seedings = $state({
         localization: false,
@@ -34,10 +36,21 @@
             ) {
                 await store.set("game-path", gamePath.trim());
                 await store.save();
-                error = "Guardado con éxito";
+                info = "Guardado con éxito";
             } else {
                 throw "Path incorrecto: " + gamePath;
             }
+        } catch (e) {
+            error = String(e);
+        }
+    }
+
+    async function saveLanguage() {
+        language = language ?? "english";
+        try {
+            await store.set("language", language.trim());
+            await store.save();
+            info = "Guardado con éxito. Seeding of localization required after updating language.";
         } catch (e) {
             error = String(e);
         }
@@ -88,6 +101,8 @@
         store = await load("store.json", { autoSave: false });
         let gamePathStore = await store.get<string>("game-path");
         gamePath = gamePathStore ?? "";
+        let languageStore = await store.get<string>("language");
+        language = languageStore ?? "";
     });
 </script>
 
@@ -101,6 +116,11 @@
 <form onsubmit={saveGamePath}>
     <h2><label for="game-path">Game Path</label></h2>
     <input id="game-path" type="text" bind:value={gamePath} />
+    <button type="submit">Save</button>
+</form>
+<form onsubmit={saveLanguage}>
+    <h2><label for="language">Language</label></h2>
+    <input id="language" type="text" bind:value={language} />
     <button type="submit">Save</button>
 </form>
 

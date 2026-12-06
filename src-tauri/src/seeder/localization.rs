@@ -12,7 +12,7 @@ use crate::commands::AppError;
 const TABLE: &str = "_localization";
 const T_COLS: [&str; 3] = ["lang", "key", "value"];
 
-pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
+pub async fn seed(language: &str, pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
     println!("Seeding LOCALIZATION...");
 
     let mut del_tx = pool.begin().await?;
@@ -20,7 +20,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     del_tx.commit().await?;
 
     let gp = Path::new(&game_path);
-    let gp_buf = gp.join("game").join("localization").join("english");
+    let gp_buf = gp.join("game").join("localization").join(language);
 
     let mut localizations: HashMap<String, String> = HashMap::new();
 
@@ -54,7 +54,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     println!("Insertando localizations (puede tardar un rato)...");
     let mut ins_tx = pool.begin().await?;
     for record in localizations {
-        insert_data(&mut ins_tx, record).await?;
+        insert_data(language, &mut ins_tx, record).await?;
     }
     ins_tx.commit().await?;
 
@@ -334,11 +334,11 @@ fn remove_icon(input: &str, prefix: &str, suffix: &str) -> String {
     new_value
 }
 
-async fn insert_data(tx: &mut SqliteConnection, loc: (String, String)) -> Result<(), AppError> {
+async fn insert_data(language: &str, tx: &mut SqliteConnection, loc: (String, String)) -> Result<(), AppError> {
     let t_loc_cols = T_COLS.join(", ");
     let sql = format!("INSERT INTO {TABLE}({t_loc_cols}) VALUES (?, ?, ?)");
     sqlx::query(AssertSqlSafe(sql))
-        .bind("english")
+        .bind(language)
         .bind(loc.0)
         .bind(loc.1)
         .execute(&mut *tx)
