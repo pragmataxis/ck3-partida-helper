@@ -17,6 +17,7 @@ pub mod doctrine_parameters;
 pub mod tradition_parameters;
 pub mod pillar_parameters;
 pub mod innovation_parameters;
+pub mod government_flags;
 
 fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {
     let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));

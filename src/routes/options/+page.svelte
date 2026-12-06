@@ -20,6 +20,7 @@
         innovation_parameters: false,
         districts: false,
         buildings: false,
+        government_flags: false
     });
     const seeds = Object.keys(seedings) as (keyof typeof seedings)[];
 

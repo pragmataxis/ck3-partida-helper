@@ -22,8 +22,6 @@ select
 			(select l.value from _localization l 
 				where l.key = bm.parameter_value
 					or l.key = bm.parameter_value || '_name') || ' (' || bm.parameter_value || ')'
-		WHEN bm.parameter_key = 'parameter' and bm.parameter_value like 'government_%' THEN (select l.value from _localization l where l.key = bm.parameter_value)
-		WHEN bm.parameter_key = 'not_parameter' and bm.parameter_value like 'government_%' THEN 'NOT ' || (select l.value from _localization l where l.key = bm.parameter_value)
 	ELSE
 		(select
 			(CASE
@@ -98,7 +96,21 @@ select
 			on lower(ip.innovation) = l.key
 			or lower(ip.innovation) || '_name' = l.key
 		where ip.parameter = bm.parameter_value
-		group by ip.parameter)
+		group by ip.parameter
+		
+		UNION ALL
+
+		select
+			(CASE
+				WHEN bm.parameter_key = 'not_parameter' THEN 'NOT Has government(s): '
+				ELSE 'Has government(s): '
+			END) || string_agg(l.value, ', ')
+		from _government_flags gf
+		left join _localization l
+			on lower(gf.government) = l.key
+			or lower(gf.government) || '_name' = l.key
+		where gf.flag = bm.parameter_value
+		group by gf.flag)
 	END AS parameter_text,
 	bm.terrain_value,
 	bm.is_coastal_value,

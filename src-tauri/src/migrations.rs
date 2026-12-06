@@ -64,6 +64,12 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/seed-tables/008-innovation_parameters.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 11,
+            description: "create_seed_government_flags_tables",
+            sql: include_str!("../migrations/seed-tables/009-government_flags.sql"),
+            kind: MigrationKind::Up,
+        },
         // User tables
     ]
 }
