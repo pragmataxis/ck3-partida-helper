@@ -20,7 +20,7 @@
         innovation_parameters: false,
         districts: false,
         buildings: false,
-        government_flags: false
+        government_flags: false,
     });
     const seeds = Object.keys(seedings) as (keyof typeof seedings)[];
 
@@ -44,21 +44,38 @@
         }
     }
 
+    // in several times bcs the info tag sometimes gets stuck
+    async function seedAll() {
+        // first all but buildings
+        seedings = {
+            localization: true,
+            script_values: true,
+            terrains: true,
+            tenet_parameters: true,
+            doctrine_parameters: true,
+            tradition_parameters: true,
+            pillar_parameters: true,
+            innovation_parameters: true,
+            districts: true,
+            government_flags: true,
+            buildings: true,
+        };
+        doSeeding();
+    }
+
     async function doSeeding() {
         try {
-            info="Seeding..."
+            info = "Seeding...";
             await invoke("do_seeding", {
                 seedings: seedings,
             });
         } catch (e) {
             error = String(e);
-        }
-        finally{
-            if (!error){
+        } finally {
+            if (!error) {
                 info = "Seeded con éxito";
-            }
-            else{
-                info = '';
+            } else {
+                info = "";
             }
         }
     }
@@ -75,7 +92,7 @@
     });
 </script>
 
-<h1>Options</h1>
+<h1>Settings</h1>
 {#if info}
     <p class="info"><button onclick={cleanInfo}>{info}</button></p>
 {/if}
@@ -89,16 +106,12 @@
 </form>
 
 <h2>Seeding</h2>
+<button onclick={seedAll}>Seed all!</button>
 <form onsubmit={doSeeding}>
     {#each seeds as s}
         <div>
-            <input
-                type="checkbox"
-                name="{s}"
-                id="{s}"
-                bind:checked={seedings[s]}
-            />
-            <label for="{s}">{s}</label>
+            <input type="checkbox" name={s} id={s} bind:checked={seedings[s]} />
+            <label for={s}>{s}</label>
         </div>
     {/each}
 
