@@ -4,15 +4,16 @@ use tauri::{
 };
 
 pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
-    let admin_menu = SubmenuBuilder::new(app, "Admin")
+    let helpers_menu = SubmenuBuilder::new(app, "Helpers")
         .items(&[
-            &MenuItemBuilder::with_id("/seed/terrains", "Terrains").build(app)?,
         ])
         .build()?;
     let generator_menu = SubmenuBuilder::new(app, "Personal Generator")
         .items(&[
             &MenuItemBuilder::with_id("/generator/districts", "Districts").build(app)?,
             &MenuItemBuilder::with_id("/generator/buildings", "Buildings").build(app)?,
+            &MenuItemBuilder::with_id("/generator/building_districts", "Building-Districts").build(app)?,
+            &MenuItemBuilder::with_id("/seed/terrains", "Terrains").build(app)?,
         ])
         .build()?;
     let wiki_menu = SubmenuBuilder::new(app, "Wiki Generator")
@@ -24,7 +25,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     // NOTE: On macOS, all top-level entries must be Submenus.
     MenuBuilder::new(app)
         .item(&MenuItemBuilder::with_id("/", "Home").build(app)?)
-        .items(&[&admin_menu])
+        .items(&[&helpers_menu])
         .items(&[&generator_menu])
         .items(&[&wiki_menu])
         .item(&MenuItemBuilder::with_id("/settings", "Settings").build(app)?)

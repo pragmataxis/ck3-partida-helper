@@ -13,7 +13,7 @@ export interface District {
   buildings: string[]
 }
 
-export const districtService = { get, getTipos, fillBuildings };
+export const districtService = { get, getTipos, fillBuildings, getBuildingDistricts };
 
 // Sabemos a ciencia cierta que cada distrito tiene uno, y sólo uno (ni zero ni más) edificios principales (comprobado mediante sql)
 async function get(): Promise<DistrictTipo[]> {
@@ -25,8 +25,7 @@ left join
 	--para que db.building sea b.building y no b.fullname del primer nivel
 	(select db.district, b.building, db.is_primary
 	from _district_buildings db
-	inner join _buildings b on db.building = b.fullname
-	group by b.building)
+	inner join _buildings b on db.building = b.fullname)
 as db on d.name = db.district
 left join _localization l on l.key = d.name
 where db.is_primary is true
@@ -67,12 +66,24 @@ select db.building from
 	--para que db.building sea b.building y no b.fullname del primer nivel
 	(select db.district, b.building, db.is_primary
 	from _district_buildings db
-	inner join _buildings b on db.building = b.fullname
-	group by b.building)
+	inner join _buildings b on db.building = b.fullname)
 as db where db.district = $1
 and db.is_primary is false
 `, [d.name]);
       d.buildings = result.map(r => r.building);
     })
   });
+}
+
+async function getBuildingDistricts(): Promise<Building[]> {
+  const db = await getDB();
+  let result = await db.select<{ district: string, building: string; }[]>(`
+select db.district, db.building from 
+	--para que db.building sea b.building y no b.fullname del primer nivel
+	(select db.district, b.building, db.is_primary
+	from _district_buildings db
+	inner join _buildings b on db.building = b.fullname) as db
+order by db.district, db.building
+`);
+  return result.map(r => ({grupo: r.district, name: r.building, levels: []}));
 }

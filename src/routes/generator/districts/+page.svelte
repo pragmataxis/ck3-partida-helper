@@ -51,14 +51,12 @@
     </select>
 
     {#if selectedDistrictTipo}
-            {@render districtTable(selectedDistricts)}
+        {@render districtTable(selectedDistricts)}
     {:else}
         {#each districtTipos as districtTipo}
             {@render districtTable(districtTipo)}
         {/each}
     {/if}
-
-    <h2>Buildings in more than one district</h2>
 {/if}
 
 {#snippet districtTable(districtTipo?: DistrictTipo)}
@@ -77,11 +75,9 @@
                     <td>{district.translated_name ?? district.name}</td>
                     <td>{district.primary_building}</td>
                     <td>
-                        <ul>
-                            {#each district.buildings as building}
-                                <li>{building}</li>
-                            {/each}
-                        </ul>
+                        {#each district.buildings as building}
+                            <div>{building}</div>
+                        {/each}
                     </td>
                 </tr>
             {/each}
