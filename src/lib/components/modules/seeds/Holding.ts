@@ -12,7 +12,10 @@ export interface Holding {
 
 export const holdingService = { get };
 
-// Sabemos a ciencia cierta que cada distrito tiene uno, y sólo uno (ni zero ni más) edificios principales (comprobado mediante sql)
+/**
+ * Sabemos a ciencia cierta que cada holding tiene un, y sólo un (ni zero ni más) distrito principal
+ * @returns Holdings with their districts names (also primary_district)
+ */
 async function get(): Promise<Holding[]> {
   const db = await getDB();
   let result = await db.select<{ holding: string, translated_name: string, district: string, is_primary: string }[]>(`

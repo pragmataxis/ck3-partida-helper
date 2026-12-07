@@ -5,29 +5,53 @@ export interface District {
   tipo: string,
   key: string,
   translated_key: string,
-  // Filled after
   primary_building?: Building,
-  other_names: string,
   buildings: Building[]
+  // Filled after
+  other_names: string,
 }
 
 export const districtService = { get, fillOtherNames };
 
-// Sabemos a ciencia cierta que cada distrito tiene uno, y sólo un (ni zero ni más) edificio principal (comprobado mediante sql)
+/**
+ * Sabemos a ciencia cierta que cada distrito tiene uno, y sólo un (ni zero ni más) edificio principal (comprobado mediante sql)
+ * @returns Holdings with their buildings names (also primary_building)
+ */
 async function get(): Promise<District[]> {
   const db = await getDB();
-  let result = await db.select<{ tipo: string, name: string, translated_name: string }[]>(`
-select d.tipo, d.name, l.value as 'translated_name'
-from _districts d
-left join _localization l on l.key = d.name
+  let result = await db.select<{ tipo: string, district: string, translated_name: string, building: string, is_primary: boolean }[]>(`
+select d.tipo, db.district, l.value as 'translated_name', b.building, db.is_primary, '', * 
+from _district_buildings db
+inner join _buildings b on db.building = b.fullname --para que el b.building sea el nombre del building y no su primer nivel
+inner join _districts d on d.name = db.district
+left join _localization l on l.key = db.district
   `);
-  return result.map(r => ({
-    tipo: r.tipo,
-    key: r.name,
-    translated_key: r.translated_name ?? r.name,
-    other_names: "",
-    buildings: []
-  }));
+  let districts: District[] = [];
+  result.forEach(r => {
+    if (!districts.find(d => d.key === r.district)) {
+      districts.push({
+        tipo: r.tipo,
+        key: r.district,
+        translated_key: r.translated_name,
+        buildings: [],
+        other_names: ""
+      });
+    }
+    let district = districts.find(d => d.key === r.district);
+    if (r.is_primary && district) {
+      district.primary_building = {
+        grupo: "",
+        name: r.building,
+        levels: []
+      }
+    }
+    district?.buildings.push({
+      grupo: "",
+      name: r.building,
+      levels: []
+    })
+  });
+  return districts;
 }
 
 async function fillOtherNames(districts: District[]) {
