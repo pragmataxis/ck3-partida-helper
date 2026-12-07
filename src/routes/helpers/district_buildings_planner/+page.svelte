@@ -372,52 +372,74 @@
 {#snippet row(level: BuildingLevel)}
     <tr>
         <td>
-            {level.translated_name ??
-                level.fullname}{#if level.other_names}<span class="other_names">
-                    ({level.other_names})
-                </span>{/if}
+            <div class="td">
+                {level.translated_name ??
+                    level.fullname}{#if level.other_names}<span
+                        class="other_names"
+                    >
+                        ({level.other_names})
+                    </span>{/if}
+            </div>
         </td>
         <td>
-            {#each level.costs as cost}<div>
-                    {filter.getBuildingCost(cost)}
-                </div>{/each}
+            <div class="td">
+                {#each level.costs as cost}<div>
+                        {filter.getBuildingCost(cost)}
+                    </div>{/each}
+            </div>
         </td>
         <td>
-            {filter.getConstructionTime(level.construction_time)}
+            <div class="td">
+                {filter.getConstructionTime(level.construction_time)}
+            </div>
         </td>
         <td>
-            {#each filter.getGeneralModifiers(level) as modifier}
-                <div>{modifier}</div>
-            {/each}
+            <div class="td">
+                {#each filter.getGeneralModifiers(level) as modifier}
+                    <div>{modifier}</div>
+                {/each}
+            </div>
         </td>
         <td>
-            {@render buildModifiers(
-                level.modifier_groups.find((mg) => mg.group === "character"),
-            )}
+            <div class="td">
+                {@render buildModifiers(
+                    level.modifier_groups.find(
+                        (mg) => mg.group === "character",
+                    ),
+                )}
+            </div>
         </td>
         <td>
-            {@render buildModifiers(
-                level.modifier_groups.find((mg) => mg.group === "province"),
-            )}
+            <div class="td">
+                {@render buildModifiers(
+                    level.modifier_groups.find((mg) => mg.group === "province"),
+                )}
+            </div>
         </td>
         <td>
-            {@render buildModifiers(
-                level.modifier_groups.find((mg) => mg.group === "county"),
-            )}
+            <div class="td">
+                {@render buildModifiers(
+                    level.modifier_groups.find((mg) => mg.group === "county"),
+                )}
+            </div>
         </td>
         <td>
-            {@render buildModifiers(
-                level.modifier_groups.find(
-                    (mg) => mg.group === "duchy capital",
-                ),
-            )}
+            <div class="td">
+                {@render buildModifiers(
+                    level.modifier_groups.find(
+                        (mg) => mg.group === "duchy capital",
+                    ),
+                )}
+            </div>
         </td>
         <td>
-            {@render buildModifiers(
-                level.modifier_groups.find((mg) => mg.group === "market"),
-            )}
+            <div class="td">
+                {@render buildModifiers(
+                    level.modifier_groups.find((mg) => mg.group === "market"),
+                )}
+            </div>
         </td>
-        <td></td>
+        <td>Botones</td>
     </tr>
 {/snippet}
 

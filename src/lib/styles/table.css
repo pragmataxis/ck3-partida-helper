@@ -1,8 +1,8 @@
 table {
     border-collapse: collapse;
     width: 100%;
-    border-bottom: 3px groovy black;
     margin-bottom: 1rem;
+    border: 1px solid black;
 
     caption {
         font-variant-caps: small-caps;
@@ -11,8 +11,14 @@ table {
 
     th,
     td {
-        border: 1px solid black;
+        border: 1px black dashed;
         padding: 10px;
+
+        /* El max height no funciona en tr ni td*/
+        .td{
+            max-height: 200px;
+            overflow-y: auto;
+        }
     }
 
     tbody tr:nth-child(odd) {
