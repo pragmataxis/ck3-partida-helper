@@ -1,19 +1,64 @@
-.db_header{
+.db_header {
     display: flex;
     align-items: center;
     gap: 5rem;
     /*justify-content: space-between;*/
 }
 
-.db_container{
+button {
+    cursor: pointer;
+}
+
+button.info {
+    border: 0;
+    background-color: transparent;
+}
+
+.db_container {
     display: grid;
     grid-template-columns: 20% 80%;
 
-    .db_districts{
-        background-color: lightblue;
+    h2 {
+        margin: 0.5rem 1rem;
+        
+        .other_names::before {
+            content: " ";
+        }
+        .other_names {
+            font-size: small;
+        }
     }
-    .db_buildings{
+
+    .db_districts {
+        background-color: lightblue;
+
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+
+        .added_districts {
+            display: flex;
+            flex-direction: column;
+            margin: 0.5rem;
+        }
+
+        .added_district {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .add_district {
+            display: flex;
+        }
+    }
+
+    .db_buildings {
         background-color: lightpink;
+
+
+        .active_district {
+            margin: 5px;
+        }
     }
 }
-
