@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, type Snippet } from "svelte";
     import "./style.css";
     import "$lib/styles/table.css";
 
@@ -65,13 +65,11 @@
         selected.splice(i, 1);
     }
     function loadHolding(h: Holding) {
-        console.log(h);
         activeHolding = h;
     }
 
     // Districts
     let selectedInputDistrict = $state<District>();
-
     function addDistrict() {
         if (selectedInputDistrict) {
             if (
@@ -85,15 +83,36 @@
                 district.buildings = [];
                 activeHolding?.districts.push(district);
             }
+        } else {
+            info = "Select a district";
         }
     }
     function removeDistrict(i: number) {
         activeHolding?.districts.splice(i, 1);
     }
-
     function loadDistrict(d?: District) {
         activeDistrict = d;
     }
+
+    // Buildings
+    let selectedInputBuilding = $state<Building>();
+    function addBuilding() {
+        if (selectedInputBuilding) {
+            if (
+                activeDistrict?.buildings.find(
+                    (db) => db.name === selectedInputBuilding?.name,
+                )
+            ) {
+                info = `${selectedInputBuilding.name} already added`;
+            } else {
+                let building = { ...selectedInputBuilding };
+                activeDistrict?.buildings.push(building);
+            }
+        } else {
+            info = "Select a building";
+        }
+    }
+
 
     // Sólo aparecen distritos tipo "regular"
     function getGroupedDistrictsList(): {
@@ -115,6 +134,20 @@
         return groupedDistricts;
     }
 
+    /**
+     * All buildings of that district except for the primary one
+     */
+    function getSelectableBuildings(): Building[] {
+        return (
+            districtsList
+                .find((d) => d.key === activeDistrict?.key)
+                ?.buildings.filter(
+                    (b) => b.name != activeDistrict?.primary_building?.name,
+                ) ?? []
+        );
+    }
+
+    // Aparecen todos los distritos no regulares
     function getNonRegularDistricts(): {
         group: string;
         districts: District[];
@@ -156,12 +189,12 @@
                     buildingsList.find(
                         (b) => b.name === d.primary_building?.name,
                     ) ?? d.primary_building;
-                d.buildings.map((db) => {
-                    db =
+                d.buildings = d.buildings.map(
+                    (db) =>
                         buildingsList.find((b) => {
                             return db.name === b.name;
-                        }) ?? db;
-                });
+                        }) ?? db,
+                );
             });
 
             // Fill districts per holding
@@ -320,71 +353,110 @@
                     </div>
                 {/each}
             </div>
+            <div class="db_add">
+                <select
+                    name="selectedBuilding"
+                    id="selectedBuilding"
+                    bind:value={selectedInputBuilding}
+                >
+                    {#each getSelectableBuildings() as b}
+                        <option value={b}>
+                            {b.name}
+                        </option>
+                    {/each}
+                </select>
+                <button onclick={addBuilding}>Add</button>
+            </div>
         </div>
     </div>
     <div class="db_main">
-        {#if activeHolding}
-            <h2>
-                {activeHolding.name}<span class="span_name">
-                    ({activeHolding.translated_key})
-                </span>
-            </h2>
-            <div class="active_district">
+        <div>
+            {#if activeHolding}
+                <h2>
+                    {activeHolding.name}<span class="span_name">
+                        ({activeHolding.translated_key})
+                    </span>
+                </h2>
                 {#if activeDistrict}
                     <h3>{activeDistrict.translated_key}</h3>
-                    <div>
-                        <div class="primary_building">
-                            {activeDistrict.primary_building?.name}
-                        </div>
-                        <div class="district_buildings">
-                            {#each activeDistrict.buildings as building}
-                                <div>
-                                    {building.name}
-                                </div>
-                            {/each}
-                        </div>
-                    </div>
                 {:else}
                     <div>Selecciona un district</div>
                 {/if}
-            </div>
-        {:else}
-            <div>Selecciona un holding</div>
-        {/if}
+            {:else}
+                <div>Selecciona un holding</div>
+            {/if}
+        </div>
+        <div class="db_selected">
+            {@render table("Selected", selectedBuildings)}
+        </div>
+        <hr />
+        <div class="db_options">
+            {@render table("Options", selectableBuildings)}
+        </div>
     </div>
 </div>
 
-{#snippet table(building?: Building)}
-    {#if building}
-        <table>
-            <caption>{building.name}</caption>
-            <thead>
-                <tr>
-                    <th rowspan="2">Level</th>
-                    <th rowspan="2">Cost</th>
-                    <th rowspan="2">Construction time</th>
-                    <th colspan="6">Modifiers</th>
-                    <th rowspan="2">Actions</th>
-                </tr>
-                <tr>
-                    <th>General</th>
-                    <th>Character</th>
-                    <th>Province</th>
-                    <th>County</th>
-                    <th>Duchy capital</th>
-                    <th>Market</th>
-                </tr>
-            </thead>
-            <tbody>
-                {@render row(building.levels[building.levels.length - 1])}
-            </tbody>
-        </table>
+{#snippet selectedBuildings()}
+    {#if activeDistrict?.primary_building}
+        <!-- primary building -->
+        {@render row(
+            activeDistrict?.primary_building.levels[
+                activeDistrict?.primary_building.levels.length - 1
+            ],
+            true,
+        )}
+        <!-- rest of buildings -->
+        {#each activeDistrict?.buildings as building}
+            {@render row(building.levels[building.levels.length - 1])}
+        {/each}
+    {:else}
+        <tr>
+            <td colspan="10">Selecciona un distrito</td>
+        </tr>
     {/if}
+{/snippet}
+
+{#snippet selectableBuildings()}
+    {#if activeDistrict}
+        {#each getSelectableBuildings() as building}
+            {@render row(building.levels[building.levels.length - 1])}
+        {/each}
+    {:else}
+        <tr>
+            <td colspan="10">Selecciona un distrito</td>
+        </tr>
+    {/if}
+{/snippet}
+
+{#snippet table(caption: string, body: Snippet)}
+    <table>
+        <caption>{caption}</caption>
+        <thead>
+            <tr>
+                <th rowspan="2">Level</th>
+                <th rowspan="2">Cost</th>
+                <th rowspan="2">Construction time</th>
+                <th colspan="6">Modifiers</th>
+                <th rowspan="2">Actions</th>
+            </tr>
+            <tr>
+                <th>General</th>
+                <th>Character</th>
+                <th>Province</th>
+                <th>County</th>
+                <th>Duchy capital</th>
+                <th>Market</th>
+            </tr>
+        </thead>
+        <tbody>
+            {@render body()}
+        </tbody>
+    </table>
 {/snippet}
 
 <!-- Level | Cost | Construction time |                 Modifiers                                           | Actions -->
 <!-- Level | Cost | Construction time | General | Character | Province | County | Duchy capital | Market    | Actions -->
-{#snippet row(level: BuildingLevel)}
+{#snippet row(level: BuildingLevel, is_primary = false)}
     <tr>
         <td>
             <div class="td">
@@ -454,7 +526,9 @@
                 )}
             </div>
         </td>
-        <td>Botones</td>
+        <td>
+            {#if is_primary}Primario{:else}Botones{/if}
+        </td>
     </tr>
 {/snippet}
 

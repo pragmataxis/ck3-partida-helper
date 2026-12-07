@@ -88,9 +88,12 @@ button.info {
     .db_main {
         background-color: mistyrose;
 
+        .db_selected{
+            background-color: wheat;
+        }
 
-        .active_district {
-            margin: 5px;
+        .db_options{
+            background-color: cadetblue;
         }
     }
 }
