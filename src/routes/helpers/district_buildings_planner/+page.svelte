@@ -89,6 +89,7 @@
         activeDistrict = d;
     }
 
+    // Sólo aparecen distritos tipo "regular"
     function getGroupedDistrictsList(): {
         group: string;
         districts: District[];
@@ -106,6 +107,27 @@
                     ?.districts.push(d);
             });
         return groupedDistricts;
+    }
+
+    function getNonRegularDistricts(): {
+        group: string;
+        districts: District[];
+    }[] {
+        let nonRegularDistricts: { group: string; districts: District[] }[] =
+            [];
+        districtsList
+            .filter((d) => d.tipo !== "regular")
+            .forEach((d) => {
+                let nrg = nonRegularDistricts.find(
+                    (nrg) => nrg.group === d.tipo,
+                );
+                if (nrg) {
+                    nrg.districts.push(d);
+                } else {
+                    nonRegularDistricts.push({ group: d.tipo, districts: [d] });
+                }
+            });
+        return nonRegularDistricts;
     }
 
     function cleanInfo() {
@@ -225,26 +247,33 @@
                     </div>
                 {/each}
             </div>
-            {#if getGroupedDistrictsList().length > 0}
-                <div class="db_add">
-                    <select
-                        name="selectedDistrict"
-                        id="selectedDistrict"
-                        bind:value={selectedInputDistrict}
-                    >
-                        {#each getGroupedDistrictsList() as dt}
-                            <optgroup label={dt.group}>
-                                {#each dt.districts as d}
-                                    <option value={d}>
-                                        {d.translated_key}
-                                    </option>
-                                {/each}
-                            </optgroup>
-                        {/each}
-                    </select>
-                    <button onclick={addDistrict}>Add</button>
-                </div>
-            {/if}
+            <div class="db_add">
+                <select
+                    name="selectedDistrict"
+                    id="selectedDistrict"
+                    bind:value={selectedInputDistrict}
+                >
+                    {#each getGroupedDistrictsList() as dt}
+                        <optgroup label={dt.group}>
+                            {#each dt.districts as d}
+                                <option value={d}>
+                                    {d.translated_key}
+                                </option>
+                            {/each}
+                        </optgroup>
+                    {/each}
+                    {#each getNonRegularDistricts() as dt}
+                        <optgroup label={dt.group}>
+                            {#each dt.districts as d}
+                                <option value={d}>
+                                    {d.translated_key}
+                                </option>
+                            {/each}
+                        </optgroup>
+                    {/each}
+                </select>
+                <button onclick={addDistrict}>Add</button>
+            </div>
         </div>
     </div>
     <div class="db_buildings">
