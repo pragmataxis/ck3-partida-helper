@@ -6,6 +6,7 @@ use tauri::{
 pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let helpers_menu = SubmenuBuilder::new(app, "Helpers")
         .items(&[
+            &MenuItemBuilder::with_id("/helpers/district_buildings_planner", "District-Buildings Planner").build(app)?,
         ])
         .build()?;
     let generator_menu = SubmenuBuilder::new(app, "Personal Generator")

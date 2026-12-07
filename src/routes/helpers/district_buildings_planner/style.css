@@ -1,0 +1,19 @@
+.db_header{
+    display: flex;
+    align-items: center;
+    gap: 5rem;
+    /*justify-content: space-between;*/
+}
+
+.db_container{
+    display: grid;
+    grid-template-columns: 20% 80%;
+
+    .db_districts{
+        background-color: lightblue;
+    }
+    .db_buildings{
+        background-color: lightpink;
+    }
+}
+
