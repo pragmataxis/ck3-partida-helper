@@ -2,7 +2,7 @@ import { getDB } from "$lib/utils/db-connection";
 import getAllModifiersSql from "./sql/getModifiers.sql?raw";
 
 export interface Building {
-  grupo: string,
+  grupo: string, // filename
   name: string,
   levels: BuildingLevel[]
 }
@@ -64,6 +64,7 @@ async function getGroup(): Promise<Building[]> {
   return db.select<Building[]>(`select distinct b.grupo from _buildings b order by b.grupo`);
 }
 
+// No devuelve el grupo como "district" porque devolvería buildings duplicados!!
 async function get(): Promise<Building[]> {
   const db = await getDB();
   let rawBuildings = await db.select<{
