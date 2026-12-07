@@ -30,8 +30,26 @@ button.info {
         }
     }
 
+    .selection_list {
+        display: flex;
+        flex-direction: column;
+        margin: 0.5rem;
+    }
+    .selected_list {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .db_add {
+        display: flex;
+
+        select{
+            width: 100%;
+        }
+    }
+
     .db_holdings_districts {
-        .db_holdings{
+        .db_holdings {
             background-color: lightgray;
         }
 
@@ -41,22 +59,6 @@ button.info {
             display: flex;
             flex-direction: column;
             gap: 1rem;
-
-            .added_districts {
-                display: flex;
-                flex-direction: column;
-                margin: 0.5rem;
-            }
-
-            .added_district {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-            }
-
-            .add_district {
-                display: flex;
-            }
         }
     }
 
