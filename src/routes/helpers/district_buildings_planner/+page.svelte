@@ -31,6 +31,7 @@
     let selected = $state<Holding[]>([]); // selected holdings
     let activeHolding = $state<Holding>();
     let activeDistrict = $state<District>();
+    let activeBuilding = $state<Building>();
 
     // Holdings
     let selectedInputHolding = $state<Holding>();
@@ -50,6 +51,9 @@
                 let input = { ...selectedInputHolding };
                 input.districts = [];
                 input.name = nameInputHolding;
+                if (input.primary_district) {
+                    input.primary_district.buildings = [];
+                }
                 nameInputHolding = "";
                 selected.push(input);
             }
@@ -146,7 +150,7 @@
             await buildingService.fillBuildingsData(buildingsList);
             await buildingService.fillNames(buildingsList);
 
-            // Fill buildings per districts
+            // Fill buildings per districts - sólo el último nivel de cada building
             districtsList.forEach((d) => {
                 d.primary_building =
                     buildingsList.find(
@@ -188,7 +192,7 @@
     {/if}
 </div>
 <div class="db_container">
-    <div class="db_holdings_districts">
+    <div class="db_side">
         <div class="db_holdings">
             <h2>Holdings</h2>
             <div class="selection_list">
@@ -256,7 +260,7 @@
                 <hr />
                 {#each activeHolding?.districts as district, i}
                     <div class="selection_element">
-                        <div>{district.translated_key ?? district.key}</div>
+                        <div>{district.translated_key}</div>
                         <div class="sd_actions">
                             <button onclick={() => loadDistrict(district)}>
                                 Cargar
@@ -294,41 +298,54 @@
                 <button onclick={addDistrict}>Add</button>
             </div>
         </div>
+        <div class="db_buildings">
+            <h2>Buildings</h2>
+            <div class="selection_list">
+                <div class="selection_element">
+                    {#if activeDistrict?.primary_building}
+                        <div>
+                            {activeDistrict?.primary_building.levels[0]
+                                .translated_name}
+                        </div>
+                    {:else}
+                        <div>Load a district</div>
+                    {/if}
+                </div>
+                <hr />
+                {#each activeDistrict?.buildings as building, i}
+                    <div class="selection_element">
+                        <div>
+                            {building.levels[0].translated_name}
+                        </div>
+                    </div>
+                {/each}
+            </div>
+        </div>
     </div>
-    <div class="db_buildings">
+    <div class="db_main">
         {#if activeHolding}
             <h2>
                 {activeHolding.name}<span class="span_name">
                     ({activeHolding.translated_key})
                 </span>
             </h2>
-            <div class="holding_districts">
-                <div>
-                    <h3>
-                        {activeHolding.primary_district
-                            ?.translated_key}{#if activeHolding.primary_district?.other_names}<span
-                                class="span_name"
-                            >
-                                ({activeHolding.primary_district?.other_names})
-                            </span>{/if}
-                    </h3>
+            <div class="active_district">
+                {#if activeDistrict}
+                    <h3>{activeDistrict.translated_key}</h3>
                     <div>
-                        {@render table(
-                            activeHolding.primary_district?.primary_building,
-                        )}
-                    </div>
-                </div>
-                {#if activeHolding.districts.length > 0}
-                    <hr />
-                    {#each activeHolding.districts as district}
-                        <div>
-                            {district.translated_key}{#if district.other_names}<span
-                                    class="span_name"
-                                >
-                                    ({district.other_names})
-                                </span>{/if}
+                        <div class="primary_building">
+                            {activeDistrict.primary_building?.name}
                         </div>
-                    {/each}
+                        <div class="district_buildings">
+                            {#each activeDistrict.buildings as building}
+                                <div>
+                                    {building.name}
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+                {:else}
+                    <div>Selecciona un district</div>
                 {/if}
             </div>
         {:else}
@@ -359,9 +376,7 @@
                 </tr>
             </thead>
             <tbody>
-                {#each building.levels as level}
-                    {@render row(level)}
-                {/each}
+                {@render row(building.levels[building.levels.length - 1])}
             </tbody>
         </table>
     {/if}
