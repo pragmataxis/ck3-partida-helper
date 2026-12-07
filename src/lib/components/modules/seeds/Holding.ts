@@ -1,11 +1,13 @@
 import { getDB } from "$lib/utils/db-connection";
-import type { District } from "./DistrictAlternate";
+import type { District } from "./HoldingDistricts";
 
 export interface Holding {
   key: string,
-  translated_key: string,
   primary_district: District | null,
-  districts: District[]
+  districts: District[],
+  // front-side only
+  translated_key: string,
+  name: string
 }
 
 export const holdingService = { get };
@@ -26,7 +28,8 @@ left join _localization l on hd.holding = l.key
         key: r.holding,
         translated_key: r.translated_name ?? r.holding,
         primary_district: null,
-        districts: []
+        districts: [],
+        name: ""
       })
     }
     let holding = holdings.find(h => h.key === r.holding);
@@ -37,7 +40,6 @@ left join _localization l on hd.holding = l.key
         key: r.district,
         translated_key: "Loading...",
         other_names: "",
-        primary_building: null,
         buildings: []
       }
     }
@@ -47,7 +49,6 @@ left join _localization l on hd.holding = l.key
         key: r.district,
         translated_key: "Loading...",
         other_names: "",
-        primary_building: null,
         buildings: []
       });
     }

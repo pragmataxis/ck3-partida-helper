@@ -6,12 +6,12 @@ export interface District {
   key: string,
   translated_key: string,
   // Filled after
-  primary_building: Building|null,
+  primary_building?: Building,
   other_names: string,
   buildings: Building[]
 }
 
-export const districtService = { get };
+export const districtService = { get, fillOtherNames };
 
 // Sabemos a ciencia cierta que cada distrito tiene uno, y sólo un (ni zero ni más) edificio principal (comprobado mediante sql)
 async function get(): Promise<District[]> {
@@ -25,8 +25,21 @@ left join _localization l on l.key = d.name
     tipo: r.tipo,
     key: r.name,
     translated_key: r.translated_name ?? r.name,
-    primary_building: null,
     other_names: "",
     buildings: []
   }));
+}
+
+async function fillOtherNames(districts: District[]) {
+  const db = await getDB();
+  districts.forEach(async d => {
+    let names = await db.select<{ value: string }[]>(
+      `
+select l.value
+from _district_names dn
+left join _localization l on dn.name = l.key
+where dn.base_name = $1
+    `, [d.key]);
+    d.other_names = names.map(n => n.value).join(", ");
+  });
 }

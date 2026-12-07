@@ -2,23 +2,22 @@ import { getDB } from "$lib/utils/db-connection";
 import getAllModifiersSql from "./sql/getModifiers.sql?raw";
 
 export interface Building {
-  grupo: string;
+  grupo: string,
   name: string,
   levels: BuildingLevel[]
 }
 
 export interface BuildingLevel {
   level: number,
-  fullname: string;
+  fullname: string,
   translated_name: string,
-  other_names: string,
   construction_time: string,
   levy: string,
   max_garrison: string,
-  garrison_reinforcement_factor: string
-  // table costs
-  costs: BuildingCost[]
-  // table modifiers
+  garrison_reinforcement_factor: string,
+  // Filled after
+  other_names: string,
+  costs: BuildingCost[],
   modifier_groups: ModifierGroup[]
 }
 
