@@ -20,9 +20,10 @@
         tradition_parameters: false,
         pillar_parameters: false,
         innovation_parameters: false,
+        government_flags: false,
+        holdings: false,
         districts: false,
         buildings: false,
-        government_flags: false,
     });
     const seeds = Object.keys(seedings) as (keyof typeof seedings)[];
 
@@ -50,7 +51,8 @@
         try {
             await store.set("language", language.trim());
             await store.save();
-            info = "Guardado con éxito. Seeding of localization required after updating language.";
+            info =
+                "Guardado con éxito. Seeding of localization required after updating language.";
         } catch (e) {
             error = String(e);
         }
@@ -68,9 +70,10 @@
             tradition_parameters: true,
             pillar_parameters: true,
             innovation_parameters: true,
+            buildings: true,
+            holdings: true,
             districts: true,
             government_flags: true,
-            buildings: true,
         };
         doSeeding();
     }

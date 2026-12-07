@@ -11,6 +11,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()?;
     let generator_menu = SubmenuBuilder::new(app, "Personal Generator")
         .items(&[
+            &MenuItemBuilder::with_id("/generator/holdings", "Holdings").build(app)?,
             &MenuItemBuilder::with_id("/generator/districts", "Districts").build(app)?,
             &MenuItemBuilder::with_id("/generator/buildings", "Buildings").build(app)?,
             &MenuItemBuilder::with_id("/generator/building_districts", "Building-Districts").build(app)?,

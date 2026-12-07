@@ -8,7 +8,6 @@
         type District,
         type DistrictTipo,
     } from "$lib/components/modules/seeds/District";
-    import { building } from "$app/env";
 
     let info = $state("");
     let loading = $state(false);
@@ -65,38 +64,43 @@
     {/if}
 </div>
 <div class="db_container">
-    <div class="db_districts">
-        <h2>Districts</h2>
-        <div class="added_districts">
-            {#each addedDistricts as district, i}
-                <div class="added_district">
-                    <div>{district.translated_name ?? district.name}</div>
-                    <div class="sd_actions">
-                        <button onclick={() => loadDistrict(district)}>
-                            Cargar
-                        </button>
-                        <button onclick={() => removeDistrict(i)}>X</button>
-                    </div>
-                </div>
-            {/each}
+    <div class="db_holdings_districts">
+        <div class="db_holdings">
+            <h2>Holdings</h2>
         </div>
-        <div class="add_district">
-            <select
-                name="selectedDistrict"
-                id="selectedDistrict"
-                bind:value={selectedDistrict}
-            >
-                {#each districtsTipos as dt}
-                    <optgroup label={dt.tipo}>
-                        {#each dt.districts as d}
-                            <option value={d}>
-                                {d.translated_name ?? d.name}
-                            </option>
-                        {/each}
-                    </optgroup>
+        <div class="db_districts">
+            <h2>Districts</h2>
+            <div class="added_districts">
+                {#each addedDistricts as district, i}
+                    <div class="added_district">
+                        <div>{district.translated_name ?? district.name}</div>
+                        <div class="sd_actions">
+                            <button onclick={() => loadDistrict(district)}>
+                                Cargar
+                            </button>
+                            <button onclick={() => removeDistrict(i)}>X</button>
+                        </div>
+                    </div>
                 {/each}
-            </select>
-            <button onclick={addDistrict}>Add district</button>
+            </div>
+            <div class="add_district">
+                <select
+                    name="selectedDistrict"
+                    id="selectedDistrict"
+                    bind:value={selectedDistrict}
+                >
+                    {#each districtsTipos as dt}
+                        <optgroup label={dt.tipo}>
+                            {#each dt.districts as d}
+                                <option value={d}>
+                                    {d.translated_name ?? d.name}
+                                </option>
+                            {/each}
+                        </optgroup>
+                    {/each}
+                </select>
+                <button onclick={addDistrict}>Add district</button>
+            </div>
         </div>
     </div>
     <div class="db_buildings">

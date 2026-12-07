@@ -9,8 +9,9 @@ use std::{
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod terrains;
 pub mod localization;
-pub mod buildings;
+pub mod holdings;
 pub mod districts;
+pub mod buildings;
 pub mod script_values;
 pub mod tenet_parameters;
 pub mod doctrine_parameters;

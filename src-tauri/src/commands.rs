@@ -6,11 +6,12 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_store::StoreExt;
 
 use crate::seeder::{
-    buildings as BuildingSeeder, districts as DistrictSeeder, localization as LocalizationSeeder,
-    script_values as ScriptValueSeeder, terrains as TerrainSeeder, tenet_parameters as TenetParameterSeeder,
-    doctrine_parameters as DoctrineParameterSeeder, tradition_parameters as TraditionParameterSeeder,
-    pillar_parameters as PillarParameterSeeder, innovation_parameters as InnovationParameterSeeder,
-    government_flags as GovernmentFlagsSeeder
+    buildings as BuildingSeeder, districts as DistrictSeeder,
+    doctrine_parameters as DoctrineParameterSeeder, government_flags as GovernmentFlagsSeeder,
+    holdings as HoldingSeeder, innovation_parameters as InnovationParameterSeeder,
+    localization as LocalizationSeeder, pillar_parameters as PillarParameterSeeder,
+    script_values as ScriptValueSeeder, tenet_parameters as TenetParameterSeeder,
+    terrains as TerrainSeeder, tradition_parameters as TraditionParameterSeeder,
 };
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -44,9 +45,10 @@ pub struct Seedings {
     tradition_parameters: bool,
     pillar_parameters: bool,
     innovation_parameters: bool,
+    government_flags: bool,
+    holdings: bool,
     districts: bool,
     buildings: bool,
-    government_flags: bool
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -103,9 +105,11 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     if seedings.script_values {
         ScriptValueSeeder::seed(&pool, &game_path).await?;
     }
+
     if seedings.terrains {
         TerrainSeeder::seed(&pool, &game_path).await?;
     }
+
     if seedings.tenet_parameters {
         TenetParameterSeeder::seed(&pool, &game_path).await?;
     }
@@ -121,14 +125,18 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     if seedings.innovation_parameters {
         InnovationParameterSeeder::seed(&pool, &game_path).await?;
     }
+    if seedings.government_flags {
+        GovernmentFlagsSeeder::seed(&pool, &game_path).await?;
+    }
+
+    if seedings.holdings {
+        HoldingSeeder::seed(&pool, &game_path).await?;
+    }
     if seedings.districts {
         DistrictSeeder::seed(&pool, &game_path).await?;
     }
     if seedings.buildings {
         BuildingSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.government_flags {
-        GovernmentFlagsSeeder::seed(&pool, &game_path).await?;
     }
 
     println!("Seeding finalizado con éxito");

@@ -36,38 +36,14 @@ pub fn get_migrations() -> Vec<Migration> {
         },
         Migration {
             version: 6,
-            description: "create_seed_tenet_parameters_tables",
-            sql: include_str!("../migrations/seed-tables/004-tenet_parameters.sql"),
+            description: "create_seed_holdings_tables",
+            sql: include_str!("../migrations/seed-tables/004-holdings.sql"),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 7,
-            description: "create_seed_doctrine_parameters_tables",
-            sql: include_str!("../migrations/seed-tables/005-doctrine_parameters.sql"),
-            kind: MigrationKind::Up,
-        },
-        Migration {
-            version: 8,
-            description: "create_seed_tradition_parameters_tables",
-            sql: include_str!("../migrations/seed-tables/006-tradition_parameters.sql"),
-            kind: MigrationKind::Up,
-        },
-        Migration {
-            version: 9,
-            description: "create_seed_pillar_parameters_tables",
-            sql: include_str!("../migrations/seed-tables/007-pillar_parameters.sql"),
-            kind: MigrationKind::Up,
-        },
-        Migration {
-            version: 10,
-            description: "create_seed_innovation_parameters_tables",
-            sql: include_str!("../migrations/seed-tables/008-innovation_parameters.sql"),
-            kind: MigrationKind::Up,
-        },
-        Migration {
-            version: 11,
-            description: "create_seed_government_flags_tables",
-            sql: include_str!("../migrations/seed-tables/009-government_flags.sql"),
+            description: "create_seed_parameters_tables",
+            sql: include_str!("../migrations/seed-tables/005-parameters.sql"),
             kind: MigrationKind::Up,
         },
         // User tables

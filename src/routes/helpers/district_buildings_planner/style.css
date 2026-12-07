@@ -20,36 +20,43 @@ button.info {
 
     h2 {
         margin: 0.5rem 1rem;
-        
+
         .other_names::before {
             content: " ";
         }
+
         .other_names {
             font-size: small;
         }
     }
 
-    .db_districts {
-        background-color: lightblue;
+    .db_holdings_districts {
+        .db_holdings{
+            background-color: lightgray;
+        }
 
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
+        .db_districts {
+            background-color: lightblue;
 
-        .added_districts {
             display: flex;
             flex-direction: column;
-            margin: 0.5rem;
-        }
+            gap: 1rem;
 
-        .added_district {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
+            .added_districts {
+                display: flex;
+                flex-direction: column;
+                margin: 0.5rem;
+            }
 
-        .add_district {
-            display: flex;
+            .added_district {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+
+            .add_district {
+                display: flex;
+            }
         }
     }
 
