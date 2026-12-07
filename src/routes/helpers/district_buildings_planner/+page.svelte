@@ -19,6 +19,8 @@
     } from "$lib/components/modules/seeds/Building";
     import { filter } from "../../generator/buildings/buildingsFilter";
 
+    // todo levels: ¿el primero o el último?
+
     let info = $state("");
     let loading = $state(false);
 
@@ -48,14 +50,36 @@
             ) {
                 info = `${selectedInputHolding.translated_key}: ${nameInputHolding} already exists`;
             } else {
-                let input = { ...selectedInputHolding };
-                input.districts = [];
-                input.name = nameInputHolding;
-                if (input.primary_district) {
-                    input.primary_district.buildings = [];
-                }
-                nameInputHolding = "";
-                selected.push(input);
+                // todo simplificar
+                selected.push({
+                    key: selectedInputHolding.key,
+                    primary_district: {
+                        tipo: selectedInputHolding.primary_district?.tipo ?? "",
+                        key: selectedInputHolding.primary_district?.key ?? "",
+                        translated_key:
+                            selectedInputHolding.primary_district
+                                ?.translated_key ?? "",
+                        buildings: [],
+                        other_names:
+                            selectedInputHolding.primary_district
+                                ?.other_names ?? "",
+                        primary_building: {
+                            grupo:
+                                selectedInputHolding.primary_district
+                                    ?.primary_building?.grupo ?? "",
+                            name:
+                                selectedInputHolding.primary_district
+                                    ?.primary_building?.name ?? "",
+                            // no se copian como deep porque no se modifican, sólo se leen
+                            levels:
+                                selectedInputHolding.primary_district
+                                    ?.primary_building?.levels ?? [],
+                        },
+                    },
+                    districts: [],
+                    translated_key: selectedInputHolding.translated_key,
+                    name: nameInputHolding,
+                });
             }
         } else {
             info = "Select a holding and enter a name";
@@ -79,9 +103,23 @@
             ) {
                 info = `${selectedInputDistrict.translated_key} already added`;
             } else {
-                let district = { ...selectedInputDistrict };
-                district.buildings = [];
-                activeHolding?.districts.push(district);
+                activeHolding?.districts.push({
+                    tipo: selectedInputDistrict.tipo,
+                    key: selectedInputDistrict.key,
+                    translated_key: selectedInputDistrict.translated_key,
+                    buildings: [],
+                    other_names: selectedInputDistrict.other_names,
+                    primary_building: {
+                        grupo:
+                            selectedInputDistrict.primary_building?.grupo ?? "",
+                        name:
+                            selectedInputDistrict.primary_building?.name ?? "",
+                        // no se copian como deep porque no se modifican, sólo se leen
+                        levels:
+                            selectedInputDistrict.primary_building?.levels ??
+                            [],
+                    },
+                });
             }
         } else {
             info = "Select a district";
@@ -90,13 +128,13 @@
     function removeDistrict(i: number) {
         activeHolding?.districts.splice(i, 1);
     }
+    // No es una copia, referencia al mismo objeto!
     function loadDistrict(d?: District) {
         activeDistrict = d;
     }
 
     // Buildings
-    let selectedInputBuilding = $state<Building>();
-    function addBuilding() {
+    function addBuilding(selectedInputBuilding: Building) {
         if (selectedInputBuilding) {
             if (
                 activeDistrict?.buildings.find(
@@ -112,7 +150,9 @@
             info = "Select a building";
         }
     }
-
+    function removeBuilding(i: number){
+        activeDistrict?.buildings.splice(i, 1);
+    }
 
     // Sólo aparecen distritos tipo "regular"
     function getGroupedDistrictsList(): {
@@ -142,7 +182,12 @@
             districtsList
                 .find((d) => d.key === activeDistrict?.key)
                 ?.buildings.filter(
-                    (b) => b.name != activeDistrict?.primary_building?.name,
+                    // buildings que no sean el primario ni uno de los que ya están añadidos
+                    (b) =>
+                        b.name != activeDistrict?.primary_building?.name &&
+                        !activeDistrict?.buildings.find(
+                            (adb) => adb.name === b.name,
+                        ),
                 ) ?? []
         );
     }
@@ -208,6 +253,8 @@
                     (hd) => districtsList.find((d) => d.key === hd.key) ?? hd,
                 );
             });
+
+            console.log(holdingsList); // se cargan bien
         } catch (e) {
             info = String(e);
         } finally {
@@ -354,18 +401,15 @@
                 {/each}
             </div>
             <div class="db_add">
-                <select
-                    name="selectedBuilding"
-                    id="selectedBuilding"
-                    bind:value={selectedInputBuilding}
-                >
+                <select name="selectedBuilding" id="selectedBuilding">
                     {#each getSelectableBuildings() as b}
                         <option value={b}>
-                            {b.name}
+                            {b.levels[0].translated_name}
                         </option>
                     {/each}
                 </select>
-                <button onclick={addBuilding}>Add</button>
+                <button disabled>Add</button>
+                <!-- Og era de prueba -->
             </div>
         </div>
     </div>
@@ -399,15 +443,10 @@
 {#snippet selectedBuildings()}
     {#if activeDistrict?.primary_building}
         <!-- primary building -->
-        {@render row(
-            activeDistrict?.primary_building.levels[
-                activeDistrict?.primary_building.levels.length - 1
-            ],
-            true,
-        )}
+        {@render row(activeDistrict?.primary_building, -1, true)}
         <!-- rest of buildings -->
-        {#each activeDistrict?.buildings as building}
-            {@render row(building.levels[building.levels.length - 1])}
+        {#each activeDistrict?.buildings as building, i}
+            {@render row(building, i, false)}
         {/each}
     {:else}
         <tr>
@@ -419,7 +458,7 @@
 {#snippet selectableBuildings()}
     {#if activeDistrict}
         {#each getSelectableBuildings() as building}
-            {@render row(building.levels[building.levels.length - 1])}
+            {@render row(building, -1, false)}
         {/each}
     {:else}
         <tr>
@@ -433,7 +472,7 @@
         <caption>{caption}</caption>
         <thead>
             <tr>
-                <th rowspan="2">Level</th>
+                <th rowspan="2">Building (last level)</th>
                 <th rowspan="2">Cost</th>
                 <th rowspan="2">Construction time</th>
                 <th colspan="6">Modifiers</th>
@@ -456,7 +495,9 @@
 
 <!-- Level | Cost | Construction time |                 Modifiers                                           | Actions -->
 <!-- Level | Cost | Construction time | General | Character | Province | County | Duchy capital | Market    | Actions -->
-{#snippet row(level: BuildingLevel, is_primary = false)}
+<!-- index sólo para eliminar buildings  -->
+{#snippet row(building: Building, index = -1, is_primary = false)}
+    {@const level = building.levels[building?.levels.length - 1]}
     <tr>
         <td>
             <div class="td">
@@ -527,7 +568,13 @@
             </div>
         </td>
         <td>
-            {#if is_primary}Primario{:else}Botones{/if}
+            {#if !is_primary}
+                {#if index >= 0}
+                    <button onclick={() => removeBuilding(index)}>X</button>
+                {:else}
+                    <button onclick={() => addBuilding(building)}>Add</button>
+                {/if}
+            {/if}
         </td>
     </tr>
 {/snippet}
