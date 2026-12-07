@@ -6,8 +6,7 @@
     import {
         districtService,
         type District,
-        type DistrictTipo,
-    } from "$lib/components/modules/seeds/District";
+    } from "$lib/components/modules/seeds/DistrictAlternate";
     import {
         holdingService,
         type Holding,
@@ -23,8 +22,8 @@
     let activeHolding = $state<Holding>();
     function addHolding() {
         if (selectedHolding) {
-            if (holdings.find((h) => h.name === selectedHolding?.name)) {
-                info = `${selectedHolding.translated_name} already added`;
+            if (holdings.find((h) => h.key === selectedHolding?.key)) {
+                info = `${selectedHolding.translated_key} already added`;
             } else {
                 holdings.push(selectedHolding);
             }
@@ -34,12 +33,12 @@
         holdings.splice(i, 1);
     }
     function loadHolding(h: Holding) {
-        console.log(h)
+        console.log(h);
         activeHolding = h;
     }
 
     // Districts
-    let districtsTipos = $state<DistrictTipo[]>([]);
+    let districtsList = $state<District[]>([]);
 
     let selectedDistrict = $state<District>();
     let addedDistricts = $state<District[]>([]);
@@ -47,10 +46,8 @@
 
     function addDistrict() {
         if (selectedDistrict) {
-            if (
-                addedDistricts.find((sd) => sd.name === selectedDistrict?.name)
-            ) {
-                info = `${selectedDistrict.translated_name} already added`;
+            if (addedDistricts.find((sd) => sd.key === selectedDistrict?.key)) {
+                info = `${selectedDistrict.translated_key} already added`;
             } else {
                 addedDistricts.push(selectedDistrict);
             }
@@ -72,10 +69,18 @@
         try {
             loading = true;
             holdingsList = await holdingService.get();
+            districtsList = await districtService.get();
 
-            districtsTipos = await districtService.get();
-            await districtService.fillOtherNames(districtsTipos);
-            await districtService.fillBuildings(districtsTipos);
+            holdingsList.forEach((h) => {
+                h.primary_district =
+                    districtsList.find(
+                        (d) => d.key === h.primary_district?.key,
+                    ) ?? h.primary_district;
+
+                h.districts = h.districts.map(
+                    (hd) => districtsList.find((d) => d.key === hd.key) ?? hd,
+                );
+            });
         } catch (e) {
             info = String(e);
         } finally {
@@ -99,7 +104,7 @@
             <div class="selection_list">
                 {#each holdings as holding, i}
                     <div class="selected_list">
-                        <div>{holding.translated_name}</div>
+                        <div>{holding.translated_key}</div>
                         <div class="sd_actions">
                             <button onclick={() => loadHolding(holding)}>
                                 Cargar
@@ -117,7 +122,7 @@
                 >
                     {#each holdingsList as h}
                         <option value={h}>
-                            {h.translated_name}
+                            {h.translated_key}
                         </option>
                     {/each}
                 </select>
@@ -129,7 +134,7 @@
             <div class="selection_list">
                 {#each addedDistricts as district, i}
                     <div class="selected_list">
-                        <div>{district.translated_name ?? district.name}</div>
+                        <div>{district.translated_key ?? district.key}</div>
                         <div class="sd_actions">
                             <button onclick={() => loadDistrict(district)}>
                                 Cargar
@@ -145,6 +150,7 @@
                     id="selectedDistrict"
                     bind:value={selectedDistrict}
                 >
+                    <!--
                     {#each districtsTipos as dt}
                         <optgroup label={dt.tipo}>
                             {#each dt.districts as d}
@@ -154,6 +160,7 @@
                             {/each}
                         </optgroup>
                     {/each}
+                    -->
                 </select>
                 <button onclick={addDistrict}>Add</button>
             </div>
@@ -161,19 +168,20 @@
     </div>
     <div class="db_buildings">
         {#if activeHolding}
-            <h2>{activeHolding.translated_name}</h2>
+            <h2>{activeHolding.translated_key}</h2>
             <div class="holding_districts">
-                <div>{activeHolding.primary_district?.name}</div>
-                <hr>
-
-                {#each activeHolding.districts as district}
-                    <div>{district.name}</div>
-                {/each}
+                <div>{activeHolding.primary_district?.translated_key}</div>
+                {#if activeHolding.districts.length > 0}
+                    <hr />
+                    {#each activeHolding.districts as district}
+                        <div>{district.translated_key}</div>
+                    {/each}
+                {/if}
             </div>
         {/if}
         {#if activeDistrict}
             <h2>
-                Buildings of {activeDistrict.translated_name}{#if activeDistrict.other_names}<span
+                Buildings of {activeDistrict.translated_key}{#if activeDistrict.other_names}<span
                         class="other_names"
                     >
                         ({activeDistrict.other_names})

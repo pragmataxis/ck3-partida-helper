@@ -1,9 +1,9 @@
 import { getDB } from "$lib/utils/db-connection";
-import type { District } from "./District";
+import type { District } from "./DistrictAlternate";
 
 export interface Holding {
-  name: string,
-  translated_name: string,
+  key: string,
+  translated_key: string,
   primary_district: District | null,
   districts: District[]
 }
@@ -21,31 +21,33 @@ left join _localization l on hd.holding = l.key
   let holdings: Holding[] = [];
 
   result.forEach(r => {
-    if (!holdings.find(h => h.name === r.holding)) {
+    if (!holdings.find(h => h.key === r.holding)) {
       holdings.push({
-        name: r.holding,
-        translated_name: r.translated_name ?? r.holding,
+        key: r.holding,
+        translated_key: r.translated_name ?? r.holding,
         primary_district: null,
         districts: []
       })
     }
-    let holding = holdings.find(h => h.name === r.holding);
+    let holding = holdings.find(h => h.key === r.holding);
 
     if (r.is_primary && holding) {
       holding.primary_district = {
-        name: r.district,
-        translated_name: "",
+        tipo: "",
+        key: r.district,
+        translated_key: "Loading...",
         other_names: "",
-        primary_building: "",
+        primary_building: null,
         buildings: []
       }
     }
     else {
       holding?.districts.push({
-        name: r.district,
-        translated_name: "",
+        tipo: "",
+        key: r.district,
+        translated_key: "Loading...",
         other_names: "",
-        primary_building: "",
+        primary_building: null,
         buildings: []
       });
     }
