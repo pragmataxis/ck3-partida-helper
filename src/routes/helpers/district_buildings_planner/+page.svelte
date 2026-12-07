@@ -14,7 +14,10 @@
     import {
         buildingService,
         type Building,
+        type BuildingLevel,
+        type ModifierGroup,
     } from "$lib/components/modules/seeds/Building";
+    import { filter } from "../../generator/buildings/buildingsFilter";
 
     let info = $state("");
     let loading = $state(false);
@@ -58,7 +61,6 @@
         selected.splice(i, 1);
     }
     function loadHolding(h: Holding) {
-        console.log(holdingsList);
         console.log(h);
         activeHolding = h;
     }
@@ -136,12 +138,29 @@
     onMount(async () => {
         try {
             loading = true;
+
             holdingsList = await holdingService.get();
             districtsList = await districtService.get();
             await districtService.fillOtherNames(districtsList);
-
             buildingsList = await buildingService.get();
+            await buildingService.fillBuildingsData(buildingsList);
+            await buildingService.fillNames(buildingsList);
 
+            // Fill buildings per districts
+            districtsList.forEach((d) => {
+                d.primary_building =
+                    buildingsList.find(
+                        (b) => b.name === d.primary_building?.name,
+                    ) ?? d.primary_building;
+                d.buildings.map((db) => {
+                    db =
+                        buildingsList.find((b) => {
+                            return db.name === b.name;
+                        }) ?? db;
+                });
+            });
+
+            // Fill districts per holding
             holdingsList.forEach((h) => {
                 h.primary_district =
                     districtsList.find(
@@ -285,12 +304,19 @@
             </h2>
             <div class="holding_districts">
                 <div>
-                    {activeHolding.primary_district
-                        ?.translated_key}{#if activeHolding.primary_district?.other_names}<span
-                            class="span_name"
-                        >
-                            ({activeHolding.primary_district?.other_names})
-                        </span>{/if}
+                    <h3>
+                        {activeHolding.primary_district
+                            ?.translated_key}{#if activeHolding.primary_district?.other_names}<span
+                                class="span_name"
+                            >
+                                ({activeHolding.primary_district?.other_names})
+                            </span>{/if}
+                    </h3>
+                    <div>
+                        {@render table(
+                            activeHolding.primary_district?.primary_building,
+                        )}
+                    </div>
                 </div>
                 {#if activeHolding.districts.length > 0}
                     <hr />
@@ -305,33 +331,118 @@
                     {/each}
                 {/if}
             </div>
-        {/if}
-
-        <!--
-        {#if activeDistrict}
-            <h2>
-                Buildings of {activeDistrict.translated_key}{#if activeDistrict.other_names}<span
-                        class="other_names"
-                    >
-                        ({activeDistrict.other_names})
-                    </span>{/if}
-            </h2>
-            <div class="active_district">
-                <div class="primary_builing">
-                    {activeDistrict.primary_building}
-                </div>
-                {#if activeDistrict.buildings.length > 0}
-                    <hr />
-                    <div class="district_buildings">
-                        {#each activeDistrict.buildings as building}
-                            <div class="building">{building}</div>
-                        {/each}
-                    </div>
-                {/if}
-            </div>
         {:else}
-            <h2>Load a district</h2>
+            <div>Selecciona un holding</div>
         {/if}
-        -->
     </div>
 </div>
+
+{#snippet table(building?: Building)}
+    {#if building}
+        <table>
+            <caption>{building.name}</caption>
+            <thead>
+                <tr>
+                    <th rowspan="2">Level</th>
+                    <th rowspan="2">Cost</th>
+                    <th rowspan="2">Construction time</th>
+                    <th colspan="6">Modifiers</th>
+                    <th rowspan="2">Actions</th>
+                </tr>
+                <tr>
+                    <th>General</th>
+                    <th>Character</th>
+                    <th>Province</th>
+                    <th>County</th>
+                    <th>Duchy capital</th>
+                    <th>Market</th>
+                </tr>
+            </thead>
+            <tbody>
+                {#each building.levels as level}
+                    {@render row(level)}
+                {/each}
+            </tbody>
+        </table>
+    {/if}
+{/snippet}
+
+<!-- Level | Cost | Construction time |                 Modifiers                                           | Actions -->
+<!-- Level | Cost | Construction time | General | Character | Province | County | Duchy capital | Market    | Actions -->
+{#snippet row(level: BuildingLevel)}
+    <tr>
+        <td>
+            {level.translated_name ??
+                level.fullname}{#if level.other_names}<span class="other_names">
+                    ({level.other_names})
+                </span>{/if}
+        </td>
+        <td>
+            {#each level.costs as cost}<div>
+                    {filter.getBuildingCost(cost)}
+                </div>{/each}
+        </td>
+        <td>
+            {filter.getConstructionTime(level.construction_time)}
+        </td>
+        <td>
+            {#each filter.getGeneralModifiers(level) as modifier}
+                <div>{modifier}</div>
+            {/each}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find((mg) => mg.group === "character"),
+            )}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find((mg) => mg.group === "province"),
+            )}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find((mg) => mg.group === "county"),
+            )}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find(
+                    (mg) => mg.group === "duchy capital",
+                ),
+            )}
+        </td>
+        <td>
+            {@render buildModifiers(
+                level.modifier_groups.find((mg) => mg.group === "market"),
+            )}
+        </td>
+        <td></td>
+    </tr>
+{/snippet}
+
+{#snippet buildModifiers(group: ModifierGroup | undefined)}
+    {#each group?.nonparaModifiers as modifier}
+        <div>{filter.parseModifier(modifier)}</div>
+    {/each}
+    {#each group?.paraModifiers as paraModifiers}
+        <hr />
+        <h3>{paraModifiers.type}</h3>
+        {#each paraModifiers?.modifierGroups as paraModifiersGroup}
+            <div class="parametrized">
+                <h4>
+                    {filter.parseParameter(
+                        paraModifiersGroup,
+                    )}{#if paraModifiersGroup.trade_good_requirements}<span
+                            class="trade_good_requirements"
+                        >
+                            ({paraModifiersGroup.trade_good_requirements})
+                        </span>{/if}
+                </h4>
+                {#each paraModifiersGroup?.modifiers as modifier}
+                    <div>{filter.parseModifier(modifier)}</div>
+                {/each}
+            </div>
+        {/each}
+    {/each}
+{/snippet}
