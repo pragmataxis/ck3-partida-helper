@@ -65,7 +65,11 @@ async function getGroup(): Promise<Building[]> {
 }
 
 // No devuelve el grupo como "district" porque devolvería buildings duplicados!!
+let cacheBuildings: Building[] = [];
 async function get(): Promise<Building[]> {
+  if (cacheBuildings.length > 0) {
+    return cacheBuildings;
+  }
   const db = await getDB();
   let rawBuildings = await db.select<{
     grupo: string,
@@ -139,12 +143,18 @@ LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.na
       });
     }
   });
-  return buildings;
+
+  cacheBuildings = buildings;
+  return cacheBuildings;
 }
 
-async function getCosts(fullname: string) {
+let cacheCosts: Map<string, BuildingCost[]> = new Map();
+async function getCosts(fullname: string): Promise<BuildingCost[]> {
+  if (cacheCosts.get(fullname)) {
+    return cacheCosts.get(fullname) ?? [];
+  }
   const db = await getDB();
-  return db.select<BuildingCost[]>(
+  let costs = await db.select<BuildingCost[]>(
     `
 select
 	bc.tipo,
@@ -156,6 +166,8 @@ from _building_costs bc
 left join _script_values sv on sv.name = bc.value
 where bc.building = $1
     `, [fullname]);
+  cacheCosts.set(fullname, costs);
+  return cacheCosts.get(fullname) ?? [];
 }
 
 async function fillOtherNames(buildings: Building[]) {
@@ -171,7 +183,11 @@ async function fillOtherNames(buildings: Building[]) {
  * @param base_name 
  * @returns 
  */
+let cacheOtherNames: Map<string, string> = new Map();
 async function getOtherNames(base_name: string): Promise<string> {
+  if (cacheOtherNames.get(base_name)) {
+    return cacheOtherNames.get(base_name) ?? "";
+  }
   const db = await getDB();
   let names = await db.select<{ value: string }[]>(
     `
@@ -179,7 +195,9 @@ select l.value from _building_names bn
 left join _localization l on bn.name = l.key
 where bn.base_name = $1
     `, [base_name]);
-  return names.map(n => n.value).join(", ");
+
+  cacheOtherNames.set(base_name, names.map(n => n.value).join(", "));
+  return cacheOtherNames.get(base_name) ?? "";
 }
 
 async function fillBuildingsData(buildings: Building[]) {
@@ -206,7 +224,11 @@ async function fillBuildingsData(buildings: Building[]) {
  * @param building
  * @returns
  */
+let cacheModifiers: Map<string, ModifierGroup[]> = new Map();
 async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
+  if (cacheModifiers.get(fullname)) {
+    return cacheModifiers.get(fullname) ?? [];
+  }
   const db = await getDB();
   let allModifiers = await db.select<{
     tipo: string,
@@ -295,5 +317,6 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
       });
     }
   });
-  return modifierGroups;
+  cacheModifiers.set(fullname, modifierGroups);
+  return cacheModifiers.get(fullname) ?? [];
 }
