@@ -91,7 +91,6 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
 
     // No sirve sqlite:partidahelper.db porque toma la ruta src-tauri/
     let app_config_dir = app.path().app_config_dir().unwrap();
-    dbg!(&app_config_dir);
     let db_path = app_config_dir.join("partidahelper.db");
     println!("App path: {:?}", db_path); // DEBUG
 

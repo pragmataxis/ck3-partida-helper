@@ -1,8 +1,11 @@
 {
   "name": "ck3-partida-helper",
   "version": "0.1.0",
-  "description": "",
+  "description": "Desktop program for planning Holding → District → Buildings relations for a Crusader Kings III campaign.",
+  "author": "Alejandro Guerra (pragmataxis)",
   "type": "module",
+  "license": "MIT",
+  "private": true,
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
@@ -11,7 +14,6 @@
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "tauri": "tauri"
   },
-  "license": "MIT",
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-fs": "^2.7.1",

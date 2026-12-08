@@ -1,8 +1,10 @@
 [package]
 name = "ck3-partida-helper"
 version = "0.1.0"
-description = "A Tauri App"
+description = "Desktop program for planning Holding → District → Buildings relations for a Crusader Kings III campaign."
 authors = ["Alejandro Guerra (pragmataxis)"]
+license = "MIT"
+publish = false
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
