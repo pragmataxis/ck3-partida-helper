@@ -260,32 +260,6 @@ fn parse_block(tokens: &[String], mut pos: usize) -> (Vec<JominiNode>, usize) {
                 pos += 3;
             }
         }
-
-        /*
-        // pos = token = key = KEY
-        // pos+1 = OPERATOR
-        // pos+2 = { or VALUE
-        if next == "{" {
-            // pos + 3 because if pos+2 = {, then
-            // pos = token = key = KEY
-            // pos+1 = OPERATOR
-            // pos+2 = next = {
-            // pos+3 = KEY
-            let (children, new_pos) = parse_block(tokens, pos + 3);
-            nodes.push(JominiNode {
-                key: key.clone(),
-                operator,
-                value: JominiValue::Block(children),
-            });
-            pos = new_pos;
-        } else {
-            nodes.push(JominiNode {
-                key: key.clone(),
-                operator,
-                value: JominiValue::Scalar(next.to_string()),
-            });
-            pos += 3;
-        } */
     }
 
     (nodes, pos)

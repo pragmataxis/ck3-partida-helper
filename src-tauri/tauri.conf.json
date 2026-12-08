@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "ck3-partida-helper",
+        "title": "CK3 Partida Helper",
         "width": 800,
         "height": 600
       }
