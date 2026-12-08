@@ -17,9 +17,11 @@
         type ModifierGroup,
     } from "$lib/components/modules/seeds/Building";
     import { buildingUtils } from "../../../lib/components/utils/BuildingUtils";
+    import { load, Store } from "@tauri-apps/plugin-store";
 
     // todo levels: ¿el primero o el último?
 
+    let store: Store;
     let info = $state("");
     let loading = $state(false);
 
@@ -152,7 +154,7 @@
             info = "Select a building";
         }
     }
-    function removeBuilding(i: number){
+    function removeBuilding(i: number) {
         activeDistrict?.buildings.splice(i, 1);
     }
 
@@ -161,7 +163,10 @@
         group: string;
         districts: HoldingDistrict[];
     }[] {
-        let groupedDistricts: { group: string; districts: HoldingDistrict[] }[] = [];
+        let groupedDistricts: {
+            group: string;
+            districts: HoldingDistrict[];
+        }[] = [];
         // Sólo los distritos permitidos por el holding - el primary no cuenta porque ya lo tiene insertado
         holdingsList
             .find((h) => h.key === activeHolding?.key)
@@ -199,8 +204,10 @@
         group: string;
         districts: HoldingDistrict[];
     }[] {
-        let nonRegularDistricts: { group: string; districts: HoldingDistrict[] }[] =
-            [];
+        let nonRegularDistricts: {
+            group: string;
+            districts: HoldingDistrict[];
+        }[] = [];
         districtsList
             .filter((d) => d.tipo !== "regular")
             .forEach((d) => {
@@ -216,12 +223,25 @@
         return nonRegularDistricts;
     }
 
+    async function saveHoldings() {
+        try {
+            await store.set("holdings", selected);
+            await store.save();
+            info = "Guardado con éxito.";
+        } catch (e) {
+            info = String(e);
+        }
+    }
+
     function cleanInfo() {
         info = "";
     }
     onMount(async () => {
         try {
             loading = true;
+
+            store = await load("store.json", { autoSave: false });
+            selected = (await store.get<Holding[]>("holdings")) ?? [];
 
             holdingsList = await holdingService.get();
             districtsList = await districtService.get();
@@ -258,6 +278,9 @@
         } catch (e) {
             info = String(e);
         } finally {
+            if (selected.length > 0) {
+                loadHolding(selected[0]);
+            }
             loading = false;
         }
     });
@@ -274,7 +297,10 @@
 <div class="db_container">
     <div class="db_side">
         <div class="db_holdings">
-            <h2>Holdings</h2>
+            <h2>
+                Holdings
+                <button onclick={saveHoldings}>Save</button>
+            </h2>
             <div class="selection_list">
                 {#each selected as holding, i}
                     <div class="selection_element">
@@ -286,7 +312,7 @@
                         </div>
                         <div class="sd_actions">
                             <button onclick={() => loadHolding(holding)}>
-                                Cargar
+                                Load
                             </button>
                             <button onclick={() => removeHolding(i)}>X</button>
                         </div>
@@ -329,7 +355,7 @@
                                             undefined,
                                     )}
                             >
-                                Cargar
+                                Load
                             </button>
                             <button disabled>X</button>
                         </div>
@@ -343,7 +369,7 @@
                         <div>{district.translated_key}</div>
                         <div class="sd_actions">
                             <button onclick={() => loadDistrict(district)}>
-                                Cargar
+                                Load
                             </button>
                             <button onclick={() => removeDistrict(i)}>X</button>
                         </div>
@@ -402,13 +428,13 @@
             </div>
             <div class="db_add">
                 <select name="selectedBuilding" id="selectedBuilding">
+                    <option value="" selected></option>
                     {#each getSelectableBuildings() as b}
                         <option value={b}>
                             {b.levels[0].translated_name}
                         </option>
                     {/each}
                 </select>
-                <button disabled>Add</button>
                 <!-- Og era de prueba -->
             </div>
         </div>
