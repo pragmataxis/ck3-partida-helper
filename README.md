@@ -81,7 +81,7 @@ src-tauri               Rust backend
 
 ### Back files call order when seeding
 
-main.rs > lib.rs > commands.rs > seeder.rs > each of the (selected) seeders
+main.rs > lib.rs > commands.rs > each of the (selected) seeders > seeder.rs (parser)
 
 ## License
 

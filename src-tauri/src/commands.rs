@@ -90,15 +90,15 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         .unwrap_or(String::from("english"));
 
     // No sirve sqlite:partidahelper.db porque toma la ruta src-tauri/
-    let app_data_dir = app.path().app_data_dir().unwrap();
-    let db_path = app_data_dir.join("partidahelper.db");
+    let app_config_dir = app.path().app_config_dir().unwrap();
+    dbg!(&app_config_dir);
+    let db_path = app_config_dir.join("partidahelper.db");
     println!("App path: {:?}", db_path); // DEBUG
 
     let pool = SqlitePoolOptions::new()
         .max_connections(5)
         .connect(&db_path.to_str().unwrap())
-        .await
-        .expect("Error al conectar con la DB");
+        .await?;
 
     if seedings.localization {
         LocalizationSeeder::seed(&language, &pool, &game_path).await?;

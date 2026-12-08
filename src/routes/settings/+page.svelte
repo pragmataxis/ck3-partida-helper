@@ -118,7 +118,7 @@
 {/if}
 <form onsubmit={saveGamePath}>
     <h2><label for="game-path">Game Path</label></h2>
-    <div>Like: "C:\Program Files \Steam\steamapps\common\Crusader Kings III"</div>
+    <div>Like: "C:\Program Files\Steam\steamapps\common\Crusader Kings III" or "/home/alex/.local/share/Steam/steamapps/common/Crusader Kings III/"</div>
     <input id="game-path" type="text" bind:value={gamePath} />
     <button type="submit">Save</button>
 </form>
