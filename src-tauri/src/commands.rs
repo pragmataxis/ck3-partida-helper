@@ -79,10 +79,11 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     let Ok(store) = app.store("store.json") else {
         return Err(AppError::Other("Error al recuperar el store".to_string()));
     };
-    let game_path: String = store
+    let Some(game_path) = store
         .get("game-path")
-        .and_then(|v| v.as_str().map(String::from))
-        .expect("Failed to get game-path from store");
+        .and_then(|v| v.as_str().map(String::from)) else {
+        return Err(AppError::Other("Failed to get game-path from store".to_string()));
+        };
     let language: String = store
         .get("language")
         .and_then(|v| v.as_str().map(String::from))

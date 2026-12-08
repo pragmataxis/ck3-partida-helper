@@ -105,7 +105,7 @@
         let gamePathStore = await store.get<string>("game-path");
         gamePath = gamePathStore ?? "";
         let languageStore = await store.get<string>("language");
-        language = languageStore ?? "";
+        language = languageStore ?? "english";
     });
 </script>
 
@@ -118,17 +118,17 @@
 {/if}
 <form onsubmit={saveGamePath}>
     <h2><label for="game-path">Game Path</label></h2>
+    <div>Like: "C:\Program Files \Steam\steamapps\common\Crusader Kings III"</div>
     <input id="game-path" type="text" bind:value={gamePath} />
     <button type="submit">Save</button>
 </form>
 <form onsubmit={saveLanguage}>
-    <h2><label for="language">Language</label></h2>
+    <h2><label for="language">Language (experimental)</label></h2>
     <input id="language" type="text" bind:value={language} />
     <button type="submit">Save</button>
 </form>
 
 <h2>Seeding</h2>
-<button onclick={seedAll}>Seed all!</button>
 <form onsubmit={doSeeding}>
     {#each seeds as s}
         <div>
@@ -137,12 +137,14 @@
         </div>
     {/each}
 
-    <button type="submit">Seed again!</button>
+    <button type="submit">Seed selected!</button>
 </form>
+<button onclick={seedAll}>Seed all!</button>
 
 <style>
     input[type="text"] {
         font-family: monospace;
         width: 100%;
+        max-width: 500px;
     }
 </style>

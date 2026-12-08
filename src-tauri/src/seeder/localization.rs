@@ -182,6 +182,8 @@ fn process_loc(
     value = replace_get_brackets(localizations, &value, "[GetGovernment( '", "' ).GetName]");
     value = replace_get_brackets(localizations, &value, "[GetBuildingType('", "').GetName]");
     value = replace_get_brackets(localizations, &value, "[GetDistrictType('", "').GetName]");
+
+    // todo concept de otros idiomas como [Concept( 'stationed', 'acantonados' )|lE]
     value = replace_concepts(localizations, &value);
 
     if value.eq(og_loc.1) {

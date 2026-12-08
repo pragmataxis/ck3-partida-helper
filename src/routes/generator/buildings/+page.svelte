@@ -42,7 +42,7 @@
 </script>
 
 <h1>Building tables</h1>
-<div>Valores cuando los edificios están activos</div>
+<div>Values when building is enabled</div>
 <br />
 {#if error}
     <p style="color: red">{error}</p>
@@ -52,20 +52,20 @@
     <div>Loading...</div>
 {:else}
     <div>Select a group to load its buildings (total: {groups.length})</div>
-    <button
-        onclick={() =>
-            console.log(
-                buildings.find((b) => b.name == "monastic_grange"),
-            )}
-    >
-        púlsame por favor
-    </button>
     <select bind:value={selectedGroup}>
         <option value={{ grupo: "all" }}>All</option>
         {#each groups as option}
             <option value={option}>{option.grupo}</option>
         {/each}
     </select>
+    <button
+        onclick={() =>
+            console.log(
+                buildings.find((b) => b.name == "monastic_grange"),
+            )}
+    >
+        funny button (debug)
+    </button>
     <hr />
     {#if selectedGroup}
         {#if selectedGroup.grupo == "all"}
