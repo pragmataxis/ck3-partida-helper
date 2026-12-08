@@ -315,7 +315,7 @@ fn process_modifier_group(
     // todo other parameters - hasta ahora no han dado problemas
     // province_size no está probado porque market_size_modifier no se usa
     // holding no está porque county_holding_modifier no se usa
-    let normal_parameters = ["parameter", "not_parameter", "county_holder_dynasty_perk", "province_size"];
+    let normal_parameters = ["parameter", "not_parameter", "county_holder_dynasty_perk", "province_size", "trade_good"];
     // is_riverside no parece existir como este tipo de parámetro (sí como can_construct) pero nos mantendremos alerta
     let _terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
 
@@ -330,7 +330,7 @@ fn process_modifier_group(
 
     for node in mg_nodes {
         match true {
-            _ if normal_parameters.contains(&node.key.as_str()) => {
+            _ if parameter.is_none() && normal_parameters.contains(&node.key.as_str()) => {
                 parameter = Some(Parameter {
                     key: node.key.clone(),
                     value: get_scalar_value(node),

@@ -227,7 +227,7 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
 
   // por cada modificador encontrado
   allModifiers.forEach(m => {
-    let tipo = m.tipo?.replace("duchy_capital_county", "duchy capital").split("_");
+    let tipo = m.tipo?.replace("duchy_capital_county", "duchy capital").replace("potential_trade_good", "potential trade good").split("_");
     if (tipo[1] == 'modifier') { // o sea, cuando es genérico, típico de trade_good_need
       tipo[1] = '';
     }

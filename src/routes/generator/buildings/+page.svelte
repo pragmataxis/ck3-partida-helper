@@ -55,7 +55,7 @@
     <button
         onclick={() =>
             console.log(
-                buildings.find((b) => b.name == "hostelry"),
+                buildings.find((b) => b.name == "monastic_grange"),
             )}
     >
         púlsame por favor

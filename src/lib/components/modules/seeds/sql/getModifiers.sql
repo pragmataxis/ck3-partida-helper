@@ -22,6 +22,9 @@ select
 			(select l.value from _localization l 
 				where l.key = bm.parameter_value
 					or l.key = bm.parameter_value || '_name') || ' (' || bm.parameter_value || ')'
+		WHEN bm.parameter_key = 'trade_good' THEN 'Has trade good potential: ' ||
+			(select l.value from _localization l 
+				where l.key = bm.parameter_value)
 	ELSE
 		(select
 			(CASE
