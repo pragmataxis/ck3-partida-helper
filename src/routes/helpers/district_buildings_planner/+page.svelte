@@ -410,8 +410,7 @@
                 <div class="selection_element">
                     {#if activeDistrict?.primary_building}
                         <div>
-                            {activeDistrict?.primary_building.levels[0]
-                                .translated_name}
+                            {activeDistrict?.primary_building.levels.map(l => l.translated_name).join(" → ")}
                         </div>
                     {:else}
                         <div>Load a district</div>
@@ -421,7 +420,7 @@
                 {#each activeDistrict?.buildings as building, i}
                     <div class="selection_element">
                         <div>
-                            {building.levels[0].translated_name}
+                            {building.levels.map(l => l.translated_name).join(" → ")}
                         </div>
                     </div>
                 {/each}
