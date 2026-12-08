@@ -96,6 +96,10 @@ function parseModifier(m: Modifier): string {
         case 'advantage_against_coreligionists':
             key = 'Advantage against co-religionists'
             break;
+        // Exists but it requires further data (Prosperity per Settlement Size Level below #TOOLTIP:STATIC_MODIFIER,province_size_level_[GetDefine( 'NProvince', 'MAX_PROVINCE_SIZE_LEVEL' )] #V #L [GetDefine( 'NProvince', 'MAX_PROVINCE_SIZE_LEVEL' )]#!#!#!)
+        case 'inverted_prosperity_per_province_size_level':
+            key = 'Prosperity per Settlement Size Level below [threshold]'
+            break;
         // Other keys
         default:
             key = `${m.keyText?.trim() ?? m.key}`

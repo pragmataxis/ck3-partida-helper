@@ -88,6 +88,11 @@ button.info {
     .db_main {
         background-color: mistyrose;
 
+        h3{
+            margin: 0;
+            padding: 0.5rem 1rem;
+        }
+
         .db_selected{
             background-color: wheat;
         }

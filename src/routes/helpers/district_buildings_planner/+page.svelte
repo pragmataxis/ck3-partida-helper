@@ -14,7 +14,6 @@
     import {
         buildingService,
         type Building,
-        type BuildingLevel,
         type ModifierGroup,
     } from "$lib/components/modules/seeds/Building";
     import { filter } from "../../generator/buildings/buildingsFilter";
@@ -33,7 +32,6 @@
     let selected = $state<Holding[]>([]); // selected holdings
     let activeHolding = $state<Holding>();
     let activeDistrict = $state<District>();
-    let activeBuilding = $state<Building>();
 
     // Holdings
     let selectedInputHolding = $state<Holding>();
@@ -87,9 +85,12 @@
     }
     function removeHolding(i: number) {
         selected.splice(i, 1);
+        activeHolding = undefined;
+        activeDistrict = undefined;
     }
     function loadHolding(h: Holding) {
         activeHolding = h;
+        activeDistrict = h.primary_district ?? undefined;
     }
 
     // Districts
@@ -127,6 +128,7 @@
     }
     function removeDistrict(i: number) {
         activeHolding?.districts.splice(i, 1);
+        activeDistrict = undefined;
     }
     // No es una copia, referencia al mismo objeto!
     function loadDistrict(d?: District) {
@@ -253,8 +255,6 @@
                     (hd) => districtsList.find((d) => d.key === hd.key) ?? hd,
                 );
             });
-
-            console.log(holdingsList); // se cargan bien
         } catch (e) {
             info = String(e);
         } finally {
@@ -424,10 +424,10 @@
                 {#if activeDistrict}
                     <h3>{activeDistrict.translated_key}</h3>
                 {:else}
-                    <div>Selecciona un district</div>
+                    <h3>Load a district</h3>
                 {/if}
             {:else}
-                <div>Selecciona un holding</div>
+                <h2>Load a holding</h2>
             {/if}
         </div>
         <div class="db_selected">
