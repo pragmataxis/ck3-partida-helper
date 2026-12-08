@@ -1,6 +1,6 @@
-import type { Building, BuildingCost, BuildingLevel, Modifier, ModifierGroup, ParametrizedModifiers, ParametrizedModifiersType } from "$lib/components/modules/seeds/Building";
+import type { BuildingCost, BuildingLevel, Modifier, ParametrizedModifiers } from "$lib/components/modules/seeds/Building";
 
-export const filter = {
+export const buildingUtils = {
     getBuildingCost: getBuildingCost,
     getConstructionTime: getConstructionTime,
     getGeneralModifiers: getGeneralModifiers,

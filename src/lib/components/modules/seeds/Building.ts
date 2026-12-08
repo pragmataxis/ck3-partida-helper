@@ -1,4 +1,4 @@
-import { getDB } from "$lib/utils/db-connection";
+import { getDB } from "$lib/components/utils/db-connection";
 import getAllModifiersSql from "./sql/getModifiers.sql?raw";
 
 export interface Building {

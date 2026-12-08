@@ -6,7 +6,7 @@
         type ModifierGroup,
     } from "$lib/components/modules/seeds/Building";
     import { onMount } from "svelte";
-    import { filter } from "./buildingsFilter";
+    import { buildingUtils } from "$lib/components/utils/BuildingUtils";
 
     let groups = $state<Building[]>([]);
     let buildings = $state<Building[]>([]);
@@ -129,18 +129,18 @@
         <td>
             <div class="td">
                 {#each level.costs as cost}<div>
-                        {filter.getBuildingCost(cost)}
+                        {buildingUtils.getBuildingCost(cost)}
                     </div>{/each}
             </div>
         </td>
         <td>
             <div class="td">
-                {filter.getConstructionTime(level.construction_time)}
+                {buildingUtils.getConstructionTime(level.construction_time)}
             </div>
         </td>
         <td>
             <div class="td">
-                {#each filter.getGeneralModifiers(level) as modifier}
+                {#each buildingUtils.getGeneralModifiers(level) as modifier}
                     <div>{modifier}</div>
                 {/each}
             </div>
@@ -190,7 +190,7 @@
 
 {#snippet buildModifiers(group: ModifierGroup | undefined)}
     {#each group?.nonparaModifiers as modifier}
-        <div>{filter.parseModifier(modifier)}</div>
+        <div>{buildingUtils.parseModifier(modifier)}</div>
     {/each}
     {#each group?.paraModifiers as paraModifiers}
         <hr />
@@ -198,7 +198,7 @@
         {#each paraModifiers?.modifierGroups as paraModifiersGroup}
             <div class="parametrized">
                 <h4>
-                    {filter.parseParameter(
+                    {buildingUtils.parseParameter(
                         paraModifiersGroup,
                     )}{#if paraModifiersGroup.trade_good_requirements}<span
                             class="trade_good_requirements"
@@ -207,7 +207,7 @@
                         </span>{/if}
                 </h4>
                 {#each paraModifiersGroup?.modifiers as modifier}
-                    <div>{filter.parseModifier(modifier)}</div>
+                    <div>{buildingUtils.parseModifier(modifier)}</div>
                 {/each}
             </div>
         {/each}

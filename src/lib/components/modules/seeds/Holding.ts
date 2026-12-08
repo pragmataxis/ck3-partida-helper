@@ -1,10 +1,10 @@
-import { getDB } from "$lib/utils/db-connection";
-import type { District } from "./HoldingDistricts";
+import { getDB } from "$lib/components/utils/db-connection";
+import type { HoldingDistrict } from "./HoldingDistricts";
 
 export interface Holding {
   key: string,
-  primary_district: District | null,
-  districts: District[],
+  primary_district: HoldingDistrict | null,
+  districts: HoldingDistrict[],
   // front-side only
   translated_key: string,
   name: string

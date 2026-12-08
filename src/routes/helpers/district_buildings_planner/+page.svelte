@@ -9,14 +9,14 @@
     } from "$lib/components/modules/seeds/Holding";
     import {
         districtService,
-        type District,
+        type HoldingDistrict,
     } from "$lib/components/modules/seeds/HoldingDistricts";
     import {
         buildingService,
         type Building,
         type ModifierGroup,
     } from "$lib/components/modules/seeds/Building";
-    import { filter } from "../../generator/buildings/buildingsFilter";
+    import { buildingUtils } from "../../../lib/components/utils/BuildingUtils";
 
     // todo levels: ¿el primero o el último?
 
@@ -25,13 +25,13 @@
 
     // Full lists
     let holdingsList = $state<Holding[]>([]);
-    let districtsList = $state<District[]>([]);
+    let districtsList = $state<HoldingDistrict[]>([]);
     let buildingsList = $state<Building[]>([]);
 
     // Selected
     let selected = $state<Holding[]>([]); // selected holdings
     let activeHolding = $state<Holding>();
-    let activeDistrict = $state<District>();
+    let activeDistrict = $state<HoldingDistrict>();
 
     // Holdings
     let selectedInputHolding = $state<Holding>();
@@ -94,7 +94,7 @@
     }
 
     // Districts
-    let selectedInputDistrict = $state<District>();
+    let selectedInputDistrict = $state<HoldingDistrict>();
     function addDistrict() {
         if (selectedInputDistrict) {
             if (
@@ -131,7 +131,7 @@
         activeDistrict = undefined;
     }
     // No es una copia, referencia al mismo objeto!
-    function loadDistrict(d?: District) {
+    function loadDistrict(d?: HoldingDistrict) {
         activeDistrict = d;
     }
 
@@ -159,9 +159,9 @@
     // Sólo aparecen distritos tipo "regular"
     function getGroupedDistrictsList(): {
         group: string;
-        districts: District[];
+        districts: HoldingDistrict[];
     }[] {
-        let groupedDistricts: { group: string; districts: District[] }[] = [];
+        let groupedDistricts: { group: string; districts: HoldingDistrict[] }[] = [];
         // Sólo los distritos permitidos por el holding - el primary no cuenta porque ya lo tiene insertado
         holdingsList
             .find((h) => h.key === activeHolding?.key)
@@ -197,9 +197,9 @@
     // Aparecen todos los distritos no regulares
     function getNonRegularDistricts(): {
         group: string;
-        districts: District[];
+        districts: HoldingDistrict[];
     }[] {
-        let nonRegularDistricts: { group: string; districts: District[] }[] =
+        let nonRegularDistricts: { group: string; districts: HoldingDistrict[] }[] =
             [];
         districtsList
             .filter((d) => d.tipo !== "regular")
@@ -512,18 +512,18 @@
         <td>
             <div class="td">
                 {#each level.costs as cost}<div>
-                        {filter.getBuildingCost(cost)}
+                        {buildingUtils.getBuildingCost(cost)}
                     </div>{/each}
             </div>
         </td>
         <td>
             <div class="td">
-                {filter.getConstructionTime(level.construction_time)}
+                {buildingUtils.getConstructionTime(level.construction_time)}
             </div>
         </td>
         <td>
             <div class="td">
-                {#each filter.getGeneralModifiers(level) as modifier}
+                {#each buildingUtils.getGeneralModifiers(level) as modifier}
                     <div>{modifier}</div>
                 {/each}
             </div>
@@ -579,9 +579,10 @@
     </tr>
 {/snippet}
 
+<!-- Duplicado exacto de building page -->
 {#snippet buildModifiers(group: ModifierGroup | undefined)}
     {#each group?.nonparaModifiers as modifier}
-        <div>{filter.parseModifier(modifier)}</div>
+        <div>{buildingUtils.parseModifier(modifier)}</div>
     {/each}
     {#each group?.paraModifiers as paraModifiers}
         <hr />
@@ -589,7 +590,7 @@
         {#each paraModifiers?.modifierGroups as paraModifiersGroup}
             <div class="parametrized">
                 <h4>
-                    {filter.parseParameter(
+                    {buildingUtils.parseParameter(
                         paraModifiersGroup,
                     )}{#if paraModifiersGroup.trade_good_requirements}<span
                             class="trade_good_requirements"
@@ -598,7 +599,7 @@
                         </span>{/if}
                 </h4>
                 {#each paraModifiersGroup?.modifiers as modifier}
-                    <div>{filter.parseModifier(modifier)}</div>
+                    <div>{buildingUtils.parseModifier(modifier)}</div>
                 {/each}
             </div>
         {/each}

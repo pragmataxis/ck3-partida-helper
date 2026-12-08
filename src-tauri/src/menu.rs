@@ -9,9 +9,8 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &MenuItemBuilder::with_id("/helpers/district_buildings_planner", "District-Buildings Planner").build(app)?,
         ])
         .build()?;
-    let generator_menu = SubmenuBuilder::new(app, "Personal Generator")
+    let generator_menu = SubmenuBuilder::new(app, "Tables Generator")
         .items(&[
-            &MenuItemBuilder::with_id("/generator/holdings", "Holdings").build(app)?,
             &MenuItemBuilder::with_id("/generator/districts", "Districts").build(app)?,
             &MenuItemBuilder::with_id("/generator/buildings", "Buildings").build(app)?,
             &MenuItemBuilder::with_id("/generator/building_districts", "Building-Districts").build(app)?,
@@ -20,7 +19,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()?;
     let wiki_menu = SubmenuBuilder::new(app, "Wiki Generator")
         .items(&[
-            &MenuItemBuilder::with_id("/wiki-generator/building_tables", "Building Tables").build(app)?,
+            &MenuItemBuilder::with_id("/wiki-generator/building_tables", "Building Tables (broken)").build(app)?,
         ])
         .build()?;
 
