@@ -17,7 +17,11 @@ export const districtService = { get, fillOtherNames };
  * Sabemos a ciencia cierta que cada distrito tiene uno, y sólo un (ni zero ni más) edificio principal (comprobado mediante sql)
  * @returns Holdings with their buildings names (also primary_building)
  */
+let cacheHoldingDistricts: HoldingDistrict[] = [];
 async function get(): Promise<HoldingDistrict[]> {
+  if (cacheHoldingDistricts.length > 0) {
+    return cacheHoldingDistricts;
+  }
   const db = await getDB();
   let result = await db.select<{ tipo: string, district: string, translated_name: string, building: string, is_primary: boolean }[]>(`
 select d.tipo, db.district, l.value as 'translated_name', b.building, db.is_primary, '', * 
@@ -51,19 +55,30 @@ left join _localization l on l.key = db.district
       levels: []
     })
   });
-  return districts;
+  cacheHoldingDistricts = districts;
+  return cacheHoldingDistricts;
 }
 
 async function fillOtherNames(districts: HoldingDistrict[]) {
-  const db = await getDB();
   districts.forEach(async d => {
-    let names = await db.select<{ value: string }[]>(
-      `
+    d.other_names = await getOtherNames(d.key);
+  });
+}
+
+let cacheOtherNames: Map<string, string> = new Map();
+async function getOtherNames(base_name: string): Promise<string> {
+  if (cacheOtherNames.get(base_name)) {
+    return cacheOtherNames.get(base_name) ?? "";
+  }
+  const db = await getDB();
+  let names = await db.select<{ value: string }[]>(
+    `
 select l.value
 from _district_names dn
 left join _localization l on dn.name = l.key
 where dn.base_name = $1
-    `, [d.key]);
-    d.other_names = names.map(n => n.value).join(", ");
-  });
+    `, [base_name]);
+
+  cacheOtherNames.set(base_name, names.map(n => n.value).join(", "));
+  return cacheOtherNames.get(base_name) ?? "";
 }

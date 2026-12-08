@@ -17,7 +17,11 @@ export interface District {
 export const districtService = { get, getTipos, fillBuildings, fillOtherNames, getBuildingDistricts };
 
 // Sabemos a ciencia cierta que cada distrito tiene uno, y sólo uno (ni zero ni más) edificios principales (comprobado mediante sql)
+let cacheDistricts: DistrictTipo[] = []
 async function get(): Promise<DistrictTipo[]> {
+  if (cacheDistricts.length > 0) {
+    return cacheDistricts;
+  }
   const db = await getDB();
   let result = await db.select<{ name: string, translated_name: string, tipo: string, primary_building: string }[]>(`
 select d.name, l.value as 'translated_name', d.tipo, db.building as 'primary_building' 
@@ -50,7 +54,8 @@ order by tipo, d.name
     });
   });
 
-  return districtTipos;
+  cacheDistricts = districtTipos;
+  return cacheDistricts;
 }
 
 async function getTipos(): Promise<string[]> {
@@ -60,10 +65,21 @@ async function getTipos(): Promise<string[]> {
 }
 
 async function fillBuildings(districtTipos: DistrictTipo[]) {
-  const db = await getDB();
   districtTipos.forEach(dt => {
     dt.districts.forEach(async d => {
-      let result = await db.select<{ building: string; }[]>(`
+      let result = await getDistrictBuildings(d);
+      d.buildings = result?.map(r => r.building) ?? [];
+    })
+  });
+}
+
+let cacheDistrictBuildings: Map<string, { building: string }[]> = new Map();
+async function getDistrictBuildings(d: District) {
+  if (cacheDistrictBuildings.get(d.name)) {
+    return cacheDistrictBuildings.get(d.name)
+  }
+  const db = await getDB();
+  let result = await db.select<{ building: string; }[]>(`
 select db.building from 
 	--para que db.building sea b.building y no b.fullname del primer nivel
 	(select db.district, b.building, db.is_primary
@@ -72,11 +88,12 @@ select db.building from
 as db where db.district = $1
 and db.is_primary is false
 `, [d.name]);
-      d.buildings = result.map(r => r.building);
-    })
-  });
+
+  cacheDistrictBuildings.set(d.name, result);
+  return cacheDistrictBuildings.get(d.name)
 }
 
+// sin caché porque sólo se usa en building_districts
 async function getBuildingDistricts(): Promise<Building[]> {
   const db = await getDB();
   let result = await db.select<{ district: string, building: string; }[]>(`
@@ -87,7 +104,7 @@ select db.district, db.building from
 	inner join _buildings b on db.building = b.fullname) as db
 order by db.district, db.building
 `);
-  return result.map(r => ({grupo: r.district, name: r.building, levels: []}));
+  return result.map(r => ({ grupo: r.district, name: r.building, levels: [] }));
 }
 
 async function fillOtherNames(districtTipos: DistrictTipo[]) {
@@ -98,7 +115,11 @@ async function fillOtherNames(districtTipos: DistrictTipo[]) {
   });
 }
 
+let cacheOtherNames: Map<string, string> = new Map();
 async function getOtherNames(base_name: string): Promise<string> {
+  if (cacheOtherNames.get(base_name)){
+    return cacheOtherNames.get(base_name) ?? "";
+  }
   const db = await getDB();
   let names = await db.select<{ value: string }[]>(
     `
@@ -106,5 +127,7 @@ select l.value from _district_names dn
 left join _localization l on dn.name = l.key
 where dn.base_name = $1
     `, [base_name]);
-  return names.map(n => n.value).join(", ");
+
+  cacheOtherNames.set(base_name, names.map(n => n.value).join(", "));
+  return cacheOtherNames.get(base_name) ?? "";
 }

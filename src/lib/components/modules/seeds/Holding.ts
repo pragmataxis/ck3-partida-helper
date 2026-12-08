@@ -16,7 +16,11 @@ export const holdingService = { get };
  * Sabemos a ciencia cierta que cada holding tiene un, y sólo un (ni zero ni más) distrito principal
  * @returns Holdings with their districts names (also primary_district)
  */
+let cacheHoldings: Holding[] = [];
 async function get(): Promise<Holding[]> {
+  if (cacheHoldings.length > 0){
+    return cacheHoldings;
+  }
   const db = await getDB();
   let result = await db.select<{ holding: string, translated_name: string, district: string, is_primary: string }[]>(`
 select hd.holding, l.value as 'translated_name', hd.district, hd.is_primary
@@ -56,5 +60,6 @@ left join _localization l on hd.holding = l.key
       });
     }
   });
-  return holdings;
+  cacheHoldings = holdings;
+  return cacheHoldings;
 }
