@@ -20,7 +20,7 @@
     async function create() {
         if (!draft) return;
         try {
-            await terrainService.doInsert(draft);
+            //await terrainService.doInsert(draft);
             await refresh();
         } catch (e) {
             error = String(e);
@@ -38,7 +38,7 @@
     async function edit() {
         if (!draft) return;
         try {
-            await terrainService.doUpdate(draft);
+            //await terrainService.doUpdate(draft);
             await refresh();
         } catch (e) {
             error = String(e);
@@ -50,7 +50,7 @@
     async function remove(row: Terrain) {
         if (!row.id) return;
         try {
-            await terrainService.doDelete(row);
+            //await terrainService.doDelete(row);
             await refresh();
         } catch (e) {
             error = String(e);
@@ -65,7 +65,7 @@
     }
 
     async function refresh() {
-        terrains = await terrainService.doSearch();
+        //terrains = await terrainService.doSearch();
     }
 
     onMount(async () => {
