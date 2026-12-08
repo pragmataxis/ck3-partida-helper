@@ -2,7 +2,7 @@
 
 A desktop program for planning **Holding → District → Buildings** relations for a **Crusader Kings III** campaign.
 
-It reads and processes the game files it needs, seeding a local database with the data and using it to display it in tables (without AI help 🤨).
+It reads and processes the game files it needs, seeding a local database with the data and displaying it in tables (without AI help 🤨).
 
 > **Game version:** CK3 **1.21.x**.
 
@@ -32,8 +32,8 @@ This is a personal learning project that started as an excuse to learn Rust, so 
 
 ```bash
 # Clone the repository
-git clone TODO-repo-url
-cd TODO-project-folder
+git clone https://github.com/pragmataxis/ck3-partida-helper.git
+cd ck3-partida-helper
 
 # Install dependencies
 npm install
