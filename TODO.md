@@ -1,6 +1,6 @@
 Might be implemented in future updates:
 * Fix
-    * Dyemaking District -> Dyeing Pits - NaN not_parameter NaN parameter
+    * Value de @great_plaza_pb_tax_value (aparece como "NaN"; está como valor en republic_great_plaza_district_buildings.txt en vez de ser un file de script values) y el coste del edificio, que ni siquiera aparece (no está en base de datos tampoco).
     * Lista de distritos: aparecen los de holding, no deberían. Deberían poder filtrarse
     * Se pueden añadir varios distritos iguales a un holding.
     * A veces los district building slots salen mal (uno más o menos). 

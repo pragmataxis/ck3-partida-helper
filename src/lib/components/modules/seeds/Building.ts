@@ -259,8 +259,8 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
     }
     let modGroup = modifierGroups.find(mod => mod.group === tipo[0]);
 
-    // si tiene parámetro 
-    if (m.parameter_key) {
+    // si tiene parámetro o trade good 
+    if (m.parameter_key || m.trade_good) {
       // comprueba que su tipo (rite, culture, etc) exista, y si no, lo crea
       if (!modGroup?.paraModifiers.find(p => p.type == tipo[1])) {
         modGroup?.paraModifiers.push({

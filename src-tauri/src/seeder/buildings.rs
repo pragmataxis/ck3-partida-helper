@@ -233,7 +233,7 @@ fn process_building(
                     });
                 }
             }
-            _ if node.key.eq("trade_good_need") => process_trade_good_modifiers(node, &mut modifiers),
+            _ if node.key.eq("trade_good_need") => process_trade_good_need_modifiers(node, &mut modifiers),
             _ if node.key.contains("modifier") => 
                 process_modifier_group(&mut modifiers, node, None, None),
             _ => {}
@@ -263,7 +263,7 @@ fn process_building(
     Ok(())
 }
 
-fn process_trade_good_modifiers(node: &JominiNode, modifiers: &mut Vec<ModifierGroup>) {
+fn process_trade_good_need_modifiers(node: &JominiNode, modifiers: &mut Vec<ModifierGroup>) {
     // Extra modifier that gets applied if a trade good need is fulfilled.
     let trade_good_need = get_block_value(node);
 
@@ -320,7 +320,7 @@ fn process_modifier_group(
     let _terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
 
     let mut modifiers = Vec::new();
-    let mut parameter: Option<Parameter> = if trade_good.is_some() {Some(Parameter { key: "trade_good".to_string(), value: String::new() })} else {None};
+    let mut parameter: Option<Parameter> = None;
     let mut terrain: Option<String> = None;
     let mut is_coastal: Option<bool> = None;
     let mut is_riverside: Option<bool> = None;
@@ -330,7 +330,7 @@ fn process_modifier_group(
 
     for node in mg_nodes {
         match true {
-            _ if parameter.is_none() && normal_parameters.contains(&node.key.as_str()) => {
+            _ if normal_parameters.contains(&node.key.as_str()) => {
                 parameter = Some(Parameter {
                     key: node.key.clone(),
                     value: get_scalar_value(node),
