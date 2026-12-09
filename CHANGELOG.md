@@ -1,6 +1,13 @@
 # Changelog
 
+## [v0.1.1] - 2026-12-09
+
+### Fixed
+- Trade good need modifiers with parameters not showing correctly.
+
 ## [v0.1.0] - 2026-12-09
+
+First release.
 
 ### Added
 - Game files reader, parser and database seeder.
@@ -9,4 +16,5 @@
     - District tables and Building-Districts tables generators, showing which buildings can be constructed in a district (District -> Buildings) and which districts a building can be constructed in (Building -> Districts), respectively.
 - **District-Buildings planner**, to plan what districts and buildings add to holdings. 
 
+[v0.1.1]: https://github.com/pragmataxis/ck3-partida-helper/compare/v0.1.0...v0.1.1
 [v0.1.0]: https://github.com/pragmataxis/ck3-partida-helper/releases/tag/v0.1.0
