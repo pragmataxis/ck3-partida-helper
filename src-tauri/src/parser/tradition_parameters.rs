@@ -1,13 +1,12 @@
 use std::{
     collections::{HashSet},
-    path::{Path, PathBuf},
+    path::{Path},
 };
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError,
-    parser::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser},
+    commands::AppError, parser::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser, process_path},
 };
 
 // required to add to a hashset
@@ -39,13 +38,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
 
     let mut records: HashSet<TraditionParameters> = HashSet::new();
 
-    for file in gp_buf.read_dir()? {
-        if let Ok(file) = file {
-            if file.path().extension().unwrap().eq("txt") {
-                process_file(&mut records, file.path()).await?;
-            }
-        }
-    }
+    process_path(&process_file, &mut records, &gp_buf)?;
 
     let mut ins_tx = pool.begin().await?;
     for record in records {
@@ -57,11 +50,11 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     Ok(())
 }
 
-async fn process_file(
+fn process_file(
     records: &mut HashSet<TraditionParameters>,
-    filepath: PathBuf,
+    filepath: &Path,
 ) -> Result<(), AppError> {
-    let nodes = jomini_parser(filepath);
+    let nodes = jomini_parser(&filepath);
     for node in nodes {
         let mut parameters = Vec::new();
         let block = &get_block_value(&node);

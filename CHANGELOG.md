@@ -4,6 +4,7 @@
 
 - First migrations directory name changed to the version they belong to (v0.1.0) to avoid overwritting them.
 - Refactored "seeder.rs" to "parser.rs"
+- Created generic directory files processor and refactored every seeder (except script_values) to use it instead. 
 
 ## [v0.1.1] - 2026-12-09
 

@@ -1,26 +1,51 @@
 use std::{
     fs::{self},
-    path::PathBuf,
+    path::Path,
 };
+
+use crate::commands::AppError;
 
 /// In Rust, a file doesn’t become a module just by existing. You have to declare it with mod in its parent, then import it with use.
 /// 1. Declare module in crate root (lib)
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
-pub mod terrains;
-pub mod localization;
-pub mod holdings;
-pub mod districts;
 pub mod buildings;
+pub mod districts;
+pub mod doctrine_parameters;
+pub mod government_flags;
+pub mod holdings;
+pub mod innovation_parameters;
+pub mod localization;
+pub mod pillar_parameters;
 pub mod script_values;
 pub mod tenet_parameters;
-pub mod doctrine_parameters;
+pub mod terrains;
 pub mod tradition_parameters;
-pub mod pillar_parameters;
-pub mod innovation_parameters;
-pub mod government_flags;
 
-fn jomini_parser(filepath: PathBuf) -> Vec<JominiNode> {
+// &Path to PathBuf = &str to String = &[T] to Vec<T>
+// (&Path is general-purpose default, PathBuf only when needs ownership)
+fn process_path<F, C>(process_file: &F, collection: &mut C, dir: &Path) -> Result<(), AppError>
+where
+    F: Fn(&mut C, &Path) -> Result<(), AppError>,
+{
+    if dir.is_file() {
+        if dir
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("txt") || e.eq_ignore_ascii_case("yml"))
+        {
+            process_file(collection, &dir)?;
+        } else {
+            println!("Ignored file: {:?}", dir.file_name().unwrap_or_default());
+        }
+    } else {
+        for dir_entry in dir.read_dir()? {
+            process_path(process_file, collection, &dir_entry?.path())?;
+        }
+    }
+    Ok(())
+}
+
+fn jomini_parser(filepath: &Path) -> Vec<JominiNode> {
     let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));
     let (nodes, _) = parse_block(&tokens, 0);
     nodes
@@ -131,9 +156,12 @@ fn tokenize(file_data: &str) -> Vec<String> {
                 // así que si es whitespace y el word no es una operación matemática,
                 // o lo es y ya se ha guardado completamente,
                 // descarta el espacio e inserta los caracteres que tenía guardados
-                c if c.is_whitespace() 
-                        && (!word.starts_with("@[") 
-                            || (word.starts_with("@[") && word.ends_with("]"))) => flush(&mut word, &mut tokens),
+                c if c.is_whitespace()
+                    && (!word.starts_with("@[")
+                        || (word.starts_with("@[") && word.ends_with("]"))) =>
+                {
+                    flush(&mut word, &mut tokens)
+                }
 
                 // si es {, } o =
                 // inserta los caracteres que tenía guardados

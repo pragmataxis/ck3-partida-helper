@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::{Path};
 
 use regex::Regex;
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
@@ -7,7 +7,7 @@ use crate::{
     commands::AppError,
     parser::{
         get_block_value, get_child_value_block, get_child_value_string, get_scalar_value,
-        jomini_parser, JominiNode,
+        jomini_parser, process_path, JominiNode,
     },
 };
 
@@ -107,26 +107,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
 
     let mut records: Vec<Building> = Vec::new(); // Vector porque importa el orden
 
-    for dir_entry in gp_buf.read_dir()? {
-        if let Ok(dir_entry) = dir_entry {
-            if dir_entry
-                .path()
-                .file_name()
-                .unwrap()
-                .eq("99_background_graphics_buildings.txt")
-            {
-                continue;
-            } else if dir_entry.path().is_file() {
-                process_file(&mut records, dir_entry.path()).await?;
-            } else {
-                for file in dir_entry.path().read_dir()? {
-                    if let Ok(file) = file {
-                        process_file(&mut records, file.path()).await?;
-                    }
-                }
-            }
-        }
-    }
+    process_path(&process_file, &mut records, &gp_buf)?;
 
     // Insertar cada building
     let mut ins_tx = pool.begin().await?;
@@ -139,27 +120,21 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     Ok(())
 }
 
-async fn process_file(records: &mut Vec<Building>, filepath: PathBuf) -> Result<(), AppError> {
-    if filepath
-        .extension()
-        .expect("Error al tomar la extensión del archivo")
-        .eq("txt")
-    {
-        // Parse
-        let file_buildings = jomini_parser(filepath.clone());
+fn process_file(records: &mut Vec<Building>, filepath: &Path) -> Result<(), AppError> {
+    // Parse
+    let file_buildings = jomini_parser(filepath);
 
-        // Process
-        let grupo = filepath
-            .file_prefix()
-            .expect("Error al quitar la extensión de archivo")
-            .to_str()
-            .unwrap();
-        for building_node in file_buildings {
-            if building_node.key.starts_with("@") {
-                continue;
-            }
-            process_building(records, grupo, building_node)?
+    // Process
+    let grupo = filepath
+        .file_prefix()
+        .expect("Error al quitar la extensión de archivo")
+        .to_str()
+        .unwrap();
+    for building_node in file_buildings {
+        if building_node.key.starts_with("@") {
+            continue;
         }
+        process_building(records, grupo, building_node)?
     }
     Ok(())
 }
@@ -233,9 +208,12 @@ fn process_building(
                     });
                 }
             }
-            _ if node.key.eq("trade_good_need") => process_trade_good_need_modifiers(node, &mut modifiers),
-            _ if node.key.contains("modifier") => 
-                process_modifier_group(&mut modifiers, node, None, None),
+            _ if node.key.eq("trade_good_need") => {
+                process_trade_good_need_modifiers(node, &mut modifiers)
+            }
+            _ if node.key.contains("modifier") => {
+                process_modifier_group(&mut modifiers, node, None, None)
+            }
             _ => {}
         }
     }
@@ -315,7 +293,13 @@ fn process_modifier_group(
     // todo other parameters - hasta ahora no han dado problemas
     // province_size no está probado porque market_size_modifier no se usa
     // holding no está porque county_holding_modifier no se usa
-    let normal_parameters = ["parameter", "not_parameter", "county_holder_dynasty_perk", "province_size", "trade_good"];
+    let normal_parameters = [
+        "parameter",
+        "not_parameter",
+        "county_holder_dynasty_perk",
+        "province_size",
+        "trade_good",
+    ];
     // is_riverside no parece existir como este tipo de parámetro (sí como can_construct) pero nos mantendremos alerta
     let _terrain_parameters = ["terrain", "is_coastal", "is_riverside"];
 

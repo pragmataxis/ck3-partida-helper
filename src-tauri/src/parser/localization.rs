@@ -1,13 +1,12 @@
 use std::{
     collections::HashMap,
-    fs::{self, DirEntry},
-    io::Error,
-    path::{Path, PathBuf},
+    fs::{self},
+    path::Path,
 };
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::commands::AppError;
+use crate::{commands::AppError, parser::process_path};
 
 const TABLE: &str = "_localization";
 const T_COLS: [&str; 3] = ["lang", "key", "value"];
@@ -24,9 +23,7 @@ pub async fn seed(language: &str, pool: &Pool<Sqlite>, game_path: &str) -> Resul
 
     let mut localizations: HashMap<String, String> = HashMap::new();
 
-    for dir in gp_buf.read_dir()? {
-        process_dir(&mut localizations, dir)?;
-    }
+    process_path(&process_file, &mut localizations, &gp_buf)?;
 
     // Processes localizations that have keys inside - transforms them into its calculated values.
     // Tries it ten times (it does it SUPER fast), unless it completes before
@@ -62,25 +59,9 @@ pub async fn seed(language: &str, pool: &Pool<Sqlite>, game_path: &str) -> Resul
     Ok(())
 }
 
-fn process_dir(
-    localizations: &mut HashMap<String, String>,
-    dir: Result<DirEntry, Error>,
-) -> Result<(), AppError> {
-    if let Ok(dir) = dir {
-        if dir.path().is_file() {
-            process_file(localizations, dir.path())?;
-        } else {
-            for dir_entry in dir.path().read_dir()? {
-                process_dir(localizations, dir_entry)?;
-            }
-        }
-    }
-    Ok(())
-}
-
 fn process_file(
     raw_localizations: &mut HashMap<String, String>,
-    filepath: PathBuf,
+    filepath: &Path,
 ) -> Result<(), AppError> {
     let file = &fs::read_to_string(filepath)?;
     let content = file.trim_start_matches('\u{feff}'); // por si es utf-8 con bom
@@ -129,7 +110,6 @@ fn process_file(
 /**
  * Procesa los keys de una localización: si la puede modificar, la devuelve;
  * si no, devuelve None.
- * Se asume que todas las localizaciones que entran tienen $
  */
 fn process_loc(
     localizations: &HashMap<String, String>,
@@ -336,7 +316,11 @@ fn remove_icon(input: &str, prefix: &str, suffix: &str) -> String {
     new_value
 }
 
-async fn insert_data(language: &str, tx: &mut SqliteConnection, loc: (String, String)) -> Result<(), AppError> {
+async fn insert_data(
+    language: &str,
+    tx: &mut SqliteConnection,
+    loc: (String, String),
+) -> Result<(), AppError> {
     let t_loc_cols = T_COLS.join(", ");
     let sql = format!("INSERT INTO {TABLE}({t_loc_cols}) VALUES (?, ?, ?)");
     sqlx::query(AssertSqlSafe(sql))

@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::{Path};
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
@@ -41,14 +41,14 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     {
         if let Ok(dir_entry) = dir_entry {
             if dir_entry.path().is_file() {
-                failed_values.append(&mut process_file(&mut records, dir_entry.path()).await);
+                failed_values.append(&mut process_file(&mut records, &dir_entry.path())?);
             } else {
                 for file in dir_entry
                     .path()
                     .read_dir()?
                 {
                     if let Ok(file) = file {
-                        failed_values.append(&mut process_file(&mut records, file.path()).await);
+                        failed_values.append(&mut process_file(&mut records, &file.path())?);
                     }
                 }
             }
@@ -72,7 +72,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     Ok(())
 }
 
-async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<ScriptValueFailed> {
+fn process_file(records: &mut Vec<ScriptValue>, filepath: &Path) -> Result<Vec<ScriptValueFailed>, AppError> {
     if filepath
         .extension()
         .expect("Error al tomar la extensión del archivo")
@@ -81,7 +81,7 @@ async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<
         let try_later = &mut Vec::new();
 
         // Parse
-        let file_script_values = jomini_parser(filepath.clone());
+        let file_script_values = jomini_parser(&filepath);
 
         // Process
         let tipo = filepath
@@ -112,9 +112,9 @@ async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<
                 failed_values.push(again.clone());
             }
         }
-        return failed_values;
+        return Ok(failed_values);
     } else {
-        Vec::new()
+        Ok(Vec::new())
     }
 }
 
