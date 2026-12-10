@@ -7,23 +7,23 @@ use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
     commands::AppError,
-    seeder::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser},
+    parser::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser},
 };
 
 // required to add to a hashset
 #[derive(Debug, Eq, PartialEq, Hash)]
-struct PillarParameters {
-    tipo: String,
-    pillar: String,
+struct DoctrineParameters {
+    grupo: String,
+    doctrine: String,
     parameters: Vec<String>,
 }
 
 // used as building modifiers parameters
-const TABLE: &str = "_pillar_parameters";
-const T_COLS: [&str; 3] = ["tipo", "pillar", "parameter"];
+const TABLE: &str = "_doctrine_parameters";
+const T_COLS: [&str; 3] = ["grupo", "doctrine", "parameter"];
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
-    println!("Seeding PILLAR PARAMETERS...");
+    println!("Seeding DOCTRINE PARAMETERS...");
 
     // Clean existing data to re-seed
     let mut del_tx = pool.begin().await?;
@@ -34,10 +34,10 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     let gp_buf = gp
         .join("game")
         .join("common")
-        .join("culture")
-        .join("pillars");
+        .join("religion")
+        .join("doctrine_types");
 
-    let mut records: HashSet<PillarParameters> = HashSet::new();
+    let mut records: HashSet<DoctrineParameters> = HashSet::new();
 
     for file in gp_buf.read_dir()? {
         if let Ok(file) = file {
@@ -53,12 +53,12 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     }
     ins_tx.commit().await?;
 
-    println!("Pillar parameters insertados con éxito!");
+    println!("Doctrine parameters insertados con éxito!");
     Ok(())
 }
 
 async fn process_file(
-    records: &mut HashSet<PillarParameters>,
+    records: &mut HashSet<DoctrineParameters>,
     filepath: PathBuf,
 ) -> Result<(), AppError> {
     let nodes = jomini_parser(filepath);
@@ -68,9 +68,9 @@ async fn process_file(
         for p in get_child_value_block(block, "parameters").unwrap_or_default() {
             parameters.push(p.key); // lista de keys
         }
-        records.insert(PillarParameters {
-            tipo: get_child_value_string(block, "type").unwrap(),
-            pillar: node.key,
+        records.insert(DoctrineParameters {
+            grupo: get_child_value_string(block, "doctrine_group_type").unwrap(),
+            doctrine: node.key,
             parameters: parameters,
         });
     }
@@ -79,7 +79,7 @@ async fn process_file(
 
 async fn insert_data(
     tx: &mut SqliteConnection,
-    record: PillarParameters,
+    record: DoctrineParameters,
 ) -> Result<(), AppError> {
     let t_cols = T_COLS.join(", ");
     let interrogation_cols = T_COLS.map(|_| "?").join(", ");
@@ -87,8 +87,8 @@ async fn insert_data(
     for parameter in record.parameters {
         let sql = format!("INSERT INTO {TABLE}({t_cols}) VALUES ({interrogation_cols})");
         sqlx::query(AssertSqlSafe(sql))
-            .bind(&record.tipo)
-            .bind(&record.pillar)
+            .bind(&record.grupo)
+            .bind(&record.doctrine)
             .bind(parameter)
             .execute(&mut *tx)
             .await?;

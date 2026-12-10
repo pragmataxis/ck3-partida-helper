@@ -5,7 +5,7 @@ use sqlx::sqlite::SqlitePoolOptions;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_store::StoreExt;
 
-use crate::seeder::{
+use crate::parser::{
     buildings as BuildingSeeder, districts as DistrictSeeder,
     doctrine_parameters as DoctrineParameterSeeder, government_flags as GovernmentFlagsSeeder,
     holdings as HoldingSeeder, innovation_parameters as InnovationParameterSeeder,

@@ -7,16 +7,16 @@ use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
     commands::AppError,
-    seeder::{get_block_value, get_child_value_block, jomini_parser},
+    parser::{get_block_value, get_child_value_block, jomini_parser},
 };
 
 // used as building modifiers parameters
 
-const TABLE: &str = "_tenet_parameters";
-const T_COLS: [&str; 2] = ["tenet", "parameter"];
+const TABLE: &str = "_innovation_parameters";
+const T_COLS: [&str; 2] = ["innovation", "parameter"];
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
-    println!("Seeding TENET PARAMETERS...");
+    println!("Seeding INNOVATION PARAMETERS...");
 
     // Clean existing data to re-seed
     let mut del_tx = pool.begin().await?;
@@ -27,8 +27,8 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     let gp_buf = gp
         .join("game")
         .join("common")
-        .join("religion")
-        .join("tenet_types");
+        .join("culture")
+        .join("innovations");
 
     let mut records: HashMap<String, Vec<String>> = HashMap::new();
 
@@ -48,7 +48,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     }
     ins_tx.commit().await?;
 
-    println!("Tenet parameters insertados con éxito!");
+    println!("Innovation parameters insertados con éxito!");
     Ok(())
 }
 
@@ -69,14 +69,14 @@ async fn process_file(
 
 async fn insert_data(
     tx: &mut SqliteConnection,
-    tenet: &str,
+    innovation: &str,
     parameter: &str,
 ) -> Result<(), AppError> {
     let t_cols = T_COLS.join(", ");
 
     let sql = format!("INSERT INTO {TABLE}({t_cols}) VALUES (?, ?)");
     sqlx::query(AssertSqlSafe(sql))
-        .bind(tenet)
+        .bind(innovation)
         .bind(parameter)
         .execute(&mut *tx)
         .await?;

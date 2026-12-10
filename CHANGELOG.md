@@ -1,5 +1,10 @@
 # Changelog
 
+## Ongoing
+
+- First migrations directory name changed to the version they belong to (v0.1.0) to avoid overwritting them.
+- Refactored "seeder.rs" to "parser.rs"
+
 ## [v0.1.1] - 2026-12-09
 
 ### Fixed

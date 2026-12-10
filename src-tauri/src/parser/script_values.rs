@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::{commands::AppError, seeder::{JominiNode, get_scalar_value, jomini_parser}};
+use crate::{commands::AppError, parser::{JominiNode, get_scalar_value, jomini_parser}};
 
 const T_SCRIPT_VALUES: &str = "_script_values";
 const T_COLS_SCRIPT_VALUES: [&str; 3] = ["tipo", "name", "value"];

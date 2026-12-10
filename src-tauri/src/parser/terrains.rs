@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::{commands::AppError, seeder::jomini_parser};
+use crate::{commands::AppError, parser::jomini_parser};
 
 const TABLE: &str = "_terrains";
 

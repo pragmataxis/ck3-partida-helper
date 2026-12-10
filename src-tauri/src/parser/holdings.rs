@@ -7,7 +7,7 @@ use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
     commands::AppError,
-    seeder::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser},
+    parser::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser},
 };
 
 struct HoldingDistrict {

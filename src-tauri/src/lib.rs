@@ -4,7 +4,7 @@ use tauri::Emitter;
 mod commands;
 mod menu;
 mod migrations;
-mod seeder;
+mod parser;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {

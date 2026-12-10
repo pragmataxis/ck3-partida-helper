@@ -4,7 +4,7 @@ use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
     commands::AppError,
-    seeder::{
+    parser::{
         get_block_value, get_child_value_string, get_scalar_value, jomini_parser, JominiNode,
     },
 };

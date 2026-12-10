@@ -7,16 +7,16 @@ use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
     commands::AppError,
-    seeder::{get_block_value, get_child_value_block, jomini_parser},
+    parser::{get_block_value, get_child_value_block, jomini_parser},
 };
 
-// used as building modifiers parameters
+// used as building modifiers flags
 
-const TABLE: &str = "_innovation_parameters";
-const T_COLS: [&str; 2] = ["innovation", "parameter"];
+const TABLE: &str = "_government_flags";
+const T_COLS: [&str; 2] = ["government", "flag"];
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
-    println!("Seeding INNOVATION PARAMETERS...");
+    println!("Seeding GOVERNMENT FLAGS...");
 
     // Clean existing data to re-seed
     let mut del_tx = pool.begin().await?;
@@ -27,8 +27,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     let gp_buf = gp
         .join("game")
         .join("common")
-        .join("culture")
-        .join("innovations");
+        .join("governments");
 
     let mut records: HashMap<String, Vec<String>> = HashMap::new();
 
@@ -48,7 +47,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     }
     ins_tx.commit().await?;
 
-    println!("Innovation parameters insertados con éxito!");
+    println!("Government flags insertados con éxito!");
     Ok(())
 }
 
@@ -58,26 +57,26 @@ async fn process_file(
 ) -> Result<(), AppError> {
     let nodes = jomini_parser(filepath);
     for node in nodes {
-        let mut parameters = Vec::new();
-        for p in get_child_value_block(&get_block_value(&node), "parameters").unwrap_or_default() {
-            parameters.push(p.key); // lista de keys
+        let mut flags = Vec::new();
+        for p in get_child_value_block(&get_block_value(&node), "flags").unwrap_or_default() {
+            flags.push(p.key); // lista de keys
         }
-        records.insert(node.key, parameters);
+        records.insert(node.key, flags);
     }
     Ok(())
 }
 
 async fn insert_data(
     tx: &mut SqliteConnection,
-    innovation: &str,
-    parameter: &str,
+    government: &str,
+    flag: &str,
 ) -> Result<(), AppError> {
     let t_cols = T_COLS.join(", ");
 
     let sql = format!("INSERT INTO {TABLE}({t_cols}) VALUES (?, ?)");
     sqlx::query(AssertSqlSafe(sql))
-        .bind(innovation)
-        .bind(parameter)
+        .bind(government)
+        .bind(flag)
         .execute(&mut *tx)
         .await?;
     Ok(())
