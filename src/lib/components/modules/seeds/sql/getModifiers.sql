@@ -46,7 +46,7 @@ from
 		ELSE inner_bm.modifier_key
 		END AS trimmed_value
 	from _building_modifiers inner_bm
-	where inner_bm.building = 'city_01'
+	where inner_bm.building = $1
 ) bm
 left join _script_values sv on bm.modifier_value = sv.name
 order by bm.tipo, bm.modifier_key, "modifier_value";

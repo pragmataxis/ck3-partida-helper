@@ -35,9 +35,9 @@ function getConstructionTime(construction_time: string): string {
 
 function getGeneralModifiers(level: BuildingLevel): string[] {
     let modifiers: string[] = [];
-    level.levy ? modifiers.push(`${parseInt(level.levy)} Levies`) : null;
-    level.max_garrison ? modifiers.push(`${parseInt(level.max_garrison)} Garrison`) : null;
-    level.garrison_reinforcement_factor ? modifiers.push(`${round(parseFloat(level.garrison_reinforcement_factor) * 100) + '%'} Garrison reinforcement rate`) : null;
+    level.levy ? modifiers.push(`+${parseInt(level.levy)} Levies`) : null;
+    level.max_garrison ? modifiers.push(`+${parseInt(level.max_garrison)} Garrison`) : null;
+    level.garrison_reinforcement_factor ? modifiers.push(`+${round(parseFloat(level.garrison_reinforcement_factor) * 100) + '%'} Garrison reinforcement rate`) : null;
     return modifiers;
 }
 

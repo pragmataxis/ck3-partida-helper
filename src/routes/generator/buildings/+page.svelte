@@ -7,7 +7,7 @@
     import { onMount } from "svelte";
     import { buildingUtils } from "$lib/components/utils/BuildingUtils";
     import {
-        buildingModifierrService,
+        buildingModifierrService as buildingModifierService,
         type ModifierGroup,
         type ModifierSubgroup,
         type ParameterModifiers,
@@ -37,10 +37,11 @@
         try {
             loading = true;
             groups = await buildingService.getGroup();
+            await buildingModifierService.fillParametersLocalization()
             buildings = await buildingService.get();
             await buildingService.fillNames(buildings);
             await buildingService.fillBuildingsCosts(buildings);
-            await buildingModifierrService.fillBuildingsModifiers(buildings);
+            await buildingModifierService.fillBuildingsModifiers(buildings);
         } catch (e) {
             error = String(e);
         } finally {
@@ -68,7 +69,7 @@
     </select>
     <button
         onclick={() =>
-            console.log(buildings.find((b) => b.name == "monastic_grange"))}
+            console.log(buildings.find((b) => b.name == "castle"))}
     >
         funny button (debug)
     </button>
@@ -204,7 +205,7 @@
     {#each group?.subgroups.filter((sg) => sg.subgroup !== "") as subgroup}
         <hr />
         <div class="subgroup">
-            <h2>Subgroup: {subgroup.subgroup}</h2>
+            <h2>Subgrupo: {subgroup.subgroup}</h2>
             <div>
                 {@render buildSubgroupModifiers(subgroup)}
             </div>
@@ -216,10 +217,10 @@
     <!-- Empty paraModifier -->
     <div class="paraModifiers">
         {@render buildParaModifiers(
-            subgroup?.parameterModifiers.find((pm) => pm.parameter_key === ""),
+            subgroup?.parameterModifiers.find((pm) => !pm.parameter_key),
         )}
     </div>
-    {#each subgroup?.parameterModifiers.filter((pm) => pm.parameter_key !== "") as paraModifiers}
+    {#each subgroup?.parameterModifiers.filter((pm) => pm.parameter_key) as paraModifiers}
         <div class="paraModifiers">
             <h3>Parameter: {buildingUtils.parseParameter(paraModifiers)}</h3>
             <div>
@@ -234,13 +235,14 @@
     <div class="tradeNeedModifiers">
         {@render buildTradeNeedModifiers(
             paraModifiers?.trade_need_modifiers.find(
-                (tnm) => tnm.trade_good === "",
+                (tnm) => !tnm.trade_good,
             ),
         )}
     </div>
-    {#each paraModifiers?.trade_need_modifiers.filter((tnm) => tnm.trade_good !== "") as tradeNeedModifiers}
+    {#each paraModifiers?.trade_need_modifiers.filter((tnm) => tnm.trade_good) as tradeNeedModifiers}
         <div class="tradeNeedModifiers">
-            <h4>Trade good: {tradeNeedModifiers.trade_good}</h4>
+        <hr>
+            <h4>Trade good need met: {tradeNeedModifiers.trade_good_text}</h4>
             <div>
                 {@render buildTradeNeedModifiers(tradeNeedModifiers)}
             </div>
@@ -253,13 +255,13 @@
     <div class="reqModifiers">
         {@render buildModifier(
             tnModifiers?.requirement_modifiers.find(
-                (rm) => rm.trade_good_requirements_string === "",
+                (rm) => !rm.trade_good_requirements_string,
             ),
         )}
     </div>
-    {#each tnModifiers?.requirement_modifiers.filter((rm) => rm.trade_good_requirements_string !== "") as reqModifiers}
+    {#each tnModifiers?.requirement_modifiers.filter((rm) => rm.trade_good_requirements_string) as reqModifiers}
         <div class="reqModifiers">
-            <h5>Requirement: {reqModifiers.trade_good_requirements_string}</h5>
+            <h5>Requirement(s): {reqModifiers.trade_good_requirements.map(tgr => tgr.parameter_text).join(" and ")}</h5>
             <div>
                 {@render buildModifier(reqModifiers)}
             </div>
