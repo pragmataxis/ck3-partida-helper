@@ -3,10 +3,17 @@
         buildingService,
         type Building,
         type BuildingLevel,
-        type ModifierGroup,
     } from "$lib/components/modules/seeds/Building";
     import { onMount } from "svelte";
     import { buildingUtils } from "$lib/components/utils/BuildingUtils";
+    import {
+        buildingModifierrService,
+        type ModifierGroup,
+        type ModifierSubgroup,
+        type ParameterModifiers,
+        type TradeNeedModifiers,
+        type TradeNeedRequirementsModifiers,
+    } from "$lib/components/modules/seeds/BuildingModifiers";
 
     let groups = $state<Building[]>([]);
     let buildings = $state<Building[]>([]);
@@ -32,7 +39,8 @@
             groups = await buildingService.getGroup();
             buildings = await buildingService.get();
             await buildingService.fillNames(buildings);
-            await buildingService.fillBuildingsData(buildings);
+            await buildingService.fillBuildingsCosts(buildings);
+            await buildingModifierrService.fillBuildingsModifiers(buildings);
         } catch (e) {
             error = String(e);
         } finally {
@@ -60,9 +68,7 @@
     </select>
     <button
         onclick={() =>
-            console.log(
-                buildings.find((b) => b.name == "monastic_grange"),
-            )}
+            console.log(buildings.find((b) => b.name == "monastic_grange"))}
     >
         funny button (debug)
     </button>
@@ -147,7 +153,7 @@
         </td>
         <td>
             <div class="td">
-                {@render buildModifiers(
+                {@render buildGroupModifiers(
                     level.modifier_groups.find(
                         (mg) => mg.group === "character",
                     ),
@@ -156,21 +162,21 @@
         </td>
         <td>
             <div class="td">
-                {@render buildModifiers(
+                {@render buildGroupModifiers(
                     level.modifier_groups.find((mg) => mg.group === "province"),
                 )}
             </div>
         </td>
         <td>
             <div class="td">
-                {@render buildModifiers(
+                {@render buildGroupModifiers(
                     level.modifier_groups.find((mg) => mg.group === "county"),
                 )}
             </div>
         </td>
         <td>
             <div class="td">
-                {@render buildModifiers(
+                {@render buildGroupModifiers(
                     level.modifier_groups.find(
                         (mg) => mg.group === "duchy capital",
                     ),
@@ -179,7 +185,7 @@
         </td>
         <td>
             <div class="td">
-                {@render buildModifiers(
+                {@render buildGroupModifiers(
                     level.modifier_groups.find((mg) => mg.group === "market"),
                 )}
             </div>
@@ -188,28 +194,83 @@
     </tr>
 {/snippet}
 
-{#snippet buildModifiers(group: ModifierGroup | undefined)}
-    {#each group?.nonparaModifiers as modifier}
-        <div>{buildingUtils.parseModifier(modifier)}</div>
-    {/each}
-    {#each group?.paraModifiers as paraModifiers}
+{#snippet buildGroupModifiers(group?: ModifierGroup)}
+    <!-- Empty subgroup -->
+    <div class="subgroup">
+        {@render buildSubgroupModifiers(
+            group?.subgroups.find((sg) => sg.subgroup === ""),
+        )}
+    </div>
+    {#each group?.subgroups.filter((sg) => sg.subgroup !== "") as subgroup}
         <hr />
-        <h3>{paraModifiers.type}</h3>
-        {#each paraModifiers?.modifierGroups as paraModifiersGroup}
-            <div class="parametrized">
-                <h4>
-                    {buildingUtils.parseParameter(
-                        paraModifiersGroup,
-                    )}{#if paraModifiersGroup.trade_good_requirements}<span
-                            class="trade_good_requirements"
-                        >
-                            ({paraModifiersGroup.trade_good_requirements})
-                        </span>{/if}
-                </h4>
-                {#each paraModifiersGroup?.modifiers as modifier}
-                    <div>{buildingUtils.parseModifier(modifier)}</div>
-                {/each}
+        <div class="subgroup">
+            <h2>Subgroup: {subgroup.subgroup}</h2>
+            <div>
+                {@render buildSubgroupModifiers(subgroup)}
             </div>
-        {/each}
+        </div>
+    {/each}
+{/snippet}
+
+{#snippet buildSubgroupModifiers(subgroup?: ModifierSubgroup)}
+    <!-- Empty paraModifier -->
+    <div class="paraModifiers">
+        {@render buildParaModifiers(
+            subgroup?.parameterModifiers.find((pm) => pm.parameter_key === ""),
+        )}
+    </div>
+    {#each subgroup?.parameterModifiers.filter((pm) => pm.parameter_key !== "") as paraModifiers}
+        <div class="paraModifiers">
+            <h3>Parameter: {buildingUtils.parseParameter(paraModifiers)}</h3>
+            <div>
+                {@render buildParaModifiers(paraModifiers)}
+            </div>
+        </div>
+    {/each}
+{/snippet}
+
+{#snippet buildParaModifiers(paraModifiers?: ParameterModifiers)}
+    <!-- Empty tradeNeedModifiers -->
+    <div class="tradeNeedModifiers">
+        {@render buildTradeNeedModifiers(
+            paraModifiers?.trade_need_modifiers.find(
+                (tnm) => tnm.trade_good === "",
+            ),
+        )}
+    </div>
+    {#each paraModifiers?.trade_need_modifiers.filter((tnm) => tnm.trade_good !== "") as tradeNeedModifiers}
+        <div class="tradeNeedModifiers">
+            <h4>Trade good: {tradeNeedModifiers.trade_good}</h4>
+            <div>
+                {@render buildTradeNeedModifiers(tradeNeedModifiers)}
+            </div>
+        </div>
+    {/each}
+{/snippet}
+
+{#snippet buildTradeNeedModifiers(tnModifiers?: TradeNeedModifiers)}
+    <!-- Empty requirementModifiers -->
+    <div class="reqModifiers">
+        {@render buildModifier(
+            tnModifiers?.requirement_modifiers.find(
+                (rm) => rm.trade_good_requirements_string === "",
+            ),
+        )}
+    </div>
+    {#each tnModifiers?.requirement_modifiers.filter((rm) => rm.trade_good_requirements_string !== "") as reqModifiers}
+        <div class="reqModifiers">
+            <h5>Requirement: {reqModifiers.trade_good_requirements_string}</h5>
+            <div>
+                {@render buildModifier(reqModifiers)}
+            </div>
+        </div>
+    {/each}
+{/snippet}
+
+{#snippet buildModifier(reqModifiers?: TradeNeedRequirementsModifiers)}
+    {#each reqModifiers?.modifiers as modifier}
+        <div class="modifier">
+            {buildingUtils.parseModifier(modifier)}
+        </div>
     {/each}
 {/snippet}

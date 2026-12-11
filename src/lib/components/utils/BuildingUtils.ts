@@ -1,11 +1,12 @@
-import type { BuildingCost, BuildingLevel, Modifier, ParametrizedModifiers } from "$lib/components/modules/seeds/Building";
+import type { BuildingCost, BuildingLevel} from "$lib/components/modules/seeds/Building";
+import type { Modifier, ParameterModifiers } from "../modules/seeds/BuildingModifiers";
 
 export const buildingUtils = {
-    getBuildingCost: getBuildingCost,
-    getConstructionTime: getConstructionTime,
-    getGeneralModifiers: getGeneralModifiers,
-    parseParameter: parseParameter,
-    parseModifier: parseModifier
+    getBuildingCost,
+    getConstructionTime,
+    getGeneralModifiers,
+    parseParameter,
+    parseModifier
 };
 
 function getBuildingCost(cost: BuildingCost): string {
@@ -40,13 +41,10 @@ function getGeneralModifiers(level: BuildingLevel): string[] {
     return modifiers;
 }
 
-function parseParameter(pm: ParametrizedModifiers): string{
+function parseParameter(pm: ParameterModifiers): string{
     let result: string[] = [];
-    if (pm.trade_good){
-        result.push(`If fulfilled trade good: ${pm.trade_good_text??pm.trade_good}`)
-    }
     if (pm.parameter_value){
-        result.push(pm.parameterText ?? pm.parameter_value);
+        result.push(pm.parameter_text ?? pm.parameter_value);
     }
     if (pm.terrain){
         result.push("Terrain: "+pm.terrain);
@@ -105,7 +103,7 @@ function parseModifier(m: Modifier): string {
             break;
         // Other keys
         default:
-            key = `${m.keyText?.trim() ?? m.key}`
+            key = `${m.key_text?.trim() ?? m.key}`
     }
 
     let nValue = round(parseFloat(m.value));
