@@ -32,11 +32,13 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     del_tx.commit().await?;
 
     let gp = Path::new(&game_path);
-    let gp_buf = gp.join("game").join("common").join("script_values");
+    let gp_buf_base = gp.join("game").join("common");
 
     let mut records: Vec<ScriptValue> = Vec::new();
     let mut failed_values: Vec<ScriptValueFailed> = Vec::new();
 
+    // script values directory
+    let gp_buf = gp_buf_base.join("script_values");
     for dir_entry in gp_buf.read_dir()?
     {
         if let Ok(dir_entry) = dir_entry {
@@ -54,6 +56,10 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
             }
         }
     }
+
+    // File specific values
+    let file = gp_buf_base.join("buildings").join("great_district_buildings").join("republic_great_plaza_district_buildings.txt");
+    failed_values.append(&mut process_file(&mut records, &file)?);
 
     // Failed values conocidos:
     // low_camp_temperament_value y high_camp_temperament_value tienen un valor raro
