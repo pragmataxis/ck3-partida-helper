@@ -1,4 +1,4 @@
-use std::path::{Path};
+use std::path::Path;
 
 use regex::Regex;
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
@@ -313,22 +313,23 @@ fn process_modifier_group(
     let mg_nodes = &get_block_value(modifier_group_node);
 
     for node in mg_nodes {
+        let value = get_scalar_value(node);
         match true {
             _ if normal_parameters.contains(&node.key.as_str()) => {
                 parameter = Some(Parameter {
                     key: node.key.clone(),
-                    value: get_scalar_value(node),
+                    value,
                 })
             }
-            _ if node.key == "terrain" => terrain = Some(get_scalar_value(node)),
-            _ if node.key == "is_coastal" => is_coastal = Some(get_scalar_value(node).eq("yes")),
-            _ if node.key == "is_riverside" => {
-                is_riverside = Some(get_scalar_value(node).eq("yes"))
-            }
+            _ if node.key == "terrain" => terrain = Some(value),
+            _ if node.key == "is_coastal" => is_coastal = Some(value.eq("yes")),
+            _ if node.key == "is_riverside" => is_riverside = Some(value.eq("yes")),
             _ => {
+                // Algunos values tienen @ (sólo encontrado en @great_plaza_pb_tax_value)
+                let modifier_value = value.strip_prefix("@").unwrap_or(&value);
                 modifiers.push(Modifier {
                     key: node.key.clone(),
-                    value: get_scalar_value(node),
+                    value: modifier_value.to_string(),
                 });
             }
         }
