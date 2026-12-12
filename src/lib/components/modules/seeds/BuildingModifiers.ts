@@ -50,7 +50,7 @@ export interface Modifier {
     value: string
 }
 
-export const buildingModifierrService = { fillParametersLocalization, fillBuildingsModifiers };
+export const buildingModifierService = { fillParametersLocalization, fillBuildingsModifiers };
 
 /**
  * Los parámetros se muestran como "grupo: parameter_text or parameter_text and grupo: parameter_text or parameter_text"

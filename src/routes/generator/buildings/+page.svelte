@@ -7,7 +7,7 @@
     import { onMount } from "svelte";
     import { buildingUtils } from "$lib/components/utils/BuildingUtils";
     import {
-        buildingModifierrService as buildingModifierService,
+        buildingModifierService,
         type ModifierGroup,
         type ModifierSubgroup,
         type ParameterModifiers,
