@@ -1,4 +1,4 @@
-import type { Building, BuildingCost, Modifier, ModifierGroup, ParametrizedModifiersType } from "$lib/components/modules/seeds/Building";
+import type { Building, BuildingCost, Modifier, ModifierGroup, ModifierSubgroup } from "$lib/components/modules/seeds/Building";
 
 export const buildingTables = { getBuildingCost: getBuildingCosts, getConstructionTime, getGeneralModifiers, getModifiers };
 
@@ -215,7 +215,7 @@ function getNonParaModifiers(list: string, group: ModifierGroup | undefined): st
     return list;
 }
 
-function getParaModifiers(list: string, pm: ParametrizedModifiersType): string {
+function getParaModifiers(list: string, pm: ModifierSubgroup): string {
     list += `\nParameter: ${pm.parameter}`;
     pm.modifiers?.forEach(m => {
         list = parseModifier(list, m);
@@ -261,7 +261,7 @@ function parseModifier(list: string, m: Modifier): string {
         // Other keys
         default:
             let s = Object.keys(SYMBOLS).find(k => m.key.toLowerCase().includes(k));
-            key = `{{icon|${s ? SYMBOLS[s] : ''}}} ${m.keyText?.trim() ?? m.key}`;
+            key = `{{icon|${s ? SYMBOLS[s] : ''}}} ${m.key_text?.trim() ?? m.key}`;
     }
 
     let nValue = round(parseFloat(m.value));

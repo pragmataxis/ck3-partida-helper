@@ -1,11 +1,12 @@
-import type { BuildingCost, BuildingLevel, Modifier, ParametrizedModifiers } from "$lib/components/modules/seeds/Building";
+import type { BuildingCost, BuildingLevel} from "$lib/components/modules/seeds/Building";
+import type { Modifier, ParameterModifiers } from "../modules/seeds/BuildingModifiers";
 
 export const buildingUtils = {
-    getBuildingCost: getBuildingCost,
-    getConstructionTime: getConstructionTime,
-    getGeneralModifiers: getGeneralModifiers,
-    parseParameter: parseParameter,
-    parseModifier: parseModifier
+    getBuildingCost,
+    getConstructionTime,
+    getGeneralModifiers,
+    parseParameter,
+    parseModifier
 };
 
 function getBuildingCost(cost: BuildingCost): string {
@@ -34,19 +35,20 @@ function getConstructionTime(construction_time: string): string {
 
 function getGeneralModifiers(level: BuildingLevel): string[] {
     let modifiers: string[] = [];
-    level.levy ? modifiers.push(`${parseInt(level.levy)} Levies`) : null;
-    level.max_garrison ? modifiers.push(`${parseInt(level.max_garrison)} Garrison`) : null;
-    level.garrison_reinforcement_factor ? modifiers.push(`${round(parseFloat(level.garrison_reinforcement_factor) * 100) + '%'} Garrison reinforcement rate`) : null;
+    level.levy ? modifiers.push(`+${parseInt(level.levy)} Levies`) : null;
+    level.max_garrison ? modifiers.push(`+${parseInt(level.max_garrison)} Garrison`) : null;
+    level.garrison_reinforcement_factor ? modifiers.push(`+${round(parseFloat(level.garrison_reinforcement_factor) * 100) + '%'} Garrison reinforcement rate`) : null;
     return modifiers;
 }
 
-function parseParameter(pm: ParametrizedModifiers): string{
+function parseParameter(pm: ParameterModifiers): string{
     let result: string[] = [];
-    if (pm.trade_good){
-        result.push(`If fulfilled trade good: ${pm.trade_good_text??pm.trade_good}`)
-    }
-    if (pm.parameter_value){
-        result.push(pm.parameterText ?? pm.parameter_value);
+    if (pm.parameter_key){
+        let negation = "";
+        if (pm.parameter_key === "not_parameter"){
+            negation+="NOT ";
+        }
+        result.push(negation+(pm.parameter_text ?? pm.parameter_value));
     }
     if (pm.terrain){
         result.push("Terrain: "+pm.terrain);
@@ -57,14 +59,14 @@ function parseParameter(pm: ParametrizedModifiers): string{
     if (pm.is_riverside){
         result.push("Is riverside");
     }
-    return result.join(" and ");
+    return result.join(", and ");
 }
 
 function parseModifier(m: Modifier): string {
     let key = '';
     let tValue = '';
 
-    // Hardcoded keys (véase Building.ts)
+    // Harcoded keys
     switch (m.key) {
         case 'character_capital_county_monthly_prosperity_growth_add':
             key = 'Capital County Monthly Prosperity Growth';
@@ -79,8 +81,6 @@ function parseModifier(m: Modifier): string {
             key = 'Negated Learning Penalty';
             break;
         case 'build_gold_cost':
-            key = 'Construction Cost'
-            break;
         case 'build_prestige_cost':
             key = 'Construction Cost'
             break;
@@ -96,6 +96,12 @@ function parseModifier(m: Modifier): string {
         case 'advantage_against_coreligionists':
             key = 'Advantage against co-religionists'
             break;
+        case 'monthly_legitimacy_add':
+            key = 'Monthly Legitimacy';
+            break;
+        case 'district_build_gold_cost':
+            key = 'District Construction Cost'
+            break;
         // Exists but it requires further data
         case 'inverted_prosperity_per_province_size_level':
             key = 'Prosperity per Settlement Size Level below [threshold]'
@@ -105,7 +111,7 @@ function parseModifier(m: Modifier): string {
             break;
         // Other keys
         default:
-            key = `${m.keyText?.trim() ?? m.key}`
+            key = `${m.key_text?.trim() ?? m.key}`
     }
 
     let nValue = round(parseFloat(m.value));

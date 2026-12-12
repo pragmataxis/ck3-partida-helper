@@ -1,8 +1,11 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::{commands::AppError, seeder::jomini_parser};
+use crate::{
+    commands::AppError,
+    parser::{jomini_parser, process_path},
+};
 
 const TABLE: &str = "_terrains";
 
@@ -13,41 +16,39 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     let mut del_tx = pool.begin().await?;
     delete_data(&mut del_tx).await?;
     del_tx.commit().await?;
-    
+
     let gp = Path::new(&game_path);
     let gp_buf = gp.join("game").join("common").join("terrain_types");
 
-    let files = ["00_terrains.txt"];
+    let mut records: Vec<String> = Vec::new();
 
-    for filename in files {
-        // tauri::async_runtime::block_on - runs a future to completion, o sea, evita que esta fn sea async pero no es necesario
-        process_file(pool, gp_buf.join(filename)).await?;
+    process_path(&process_file, &mut records, &gp_buf)?;
+
+    let mut ins_tx = pool.begin().await?;
+    for record in records {
+        insert_data(&mut ins_tx, &record).await?;
     }
+    ins_tx.commit().await?;
 
     println!("Terrains insertados con éxito!");
     Ok(())
 }
 
-async fn process_file(pool: &Pool<Sqlite>, filepath: PathBuf) -> Result<(), AppError> {
-    let nodes = jomini_parser(filepath);
-
-    
-    let mut ins_tx = pool.begin().await?;
+fn process_file(records: &mut Vec<String>, filepath: &Path) -> Result<(), AppError> {
+    let nodes = jomini_parser(&filepath);
     for node in nodes {
         let key = node.key;
-        if !key.starts_with("@")  {
-            insert_data(&mut ins_tx, &key).await?;
+        if !key.starts_with("@") {
+            records.push(key);
         }
     }
-    ins_tx.commit().await?;
-
     Ok(())
 }
 
 async fn insert_data(tx: &mut SqliteConnection, key: &String) -> Result<(), AppError> {
     // You can't bind a table name only values!! (protects against injection)
     // Bypass with AssertSqlSafe (unsecure, but effective)
-    let sql= format!("INSERT INTO {TABLE}(name) VALUES (?)");
+    let sql = format!("INSERT INTO {TABLE}(name) VALUES (?)");
     sqlx::query(AssertSqlSafe(sql))
         .bind(key)
         .execute(&mut *tx)
@@ -56,9 +57,7 @@ async fn insert_data(tx: &mut SqliteConnection, key: &String) -> Result<(), AppE
 }
 
 async fn delete_data(tx: &mut SqliteConnection) -> Result<(), AppError> {
-    let sql= format!("DELETE FROM {TABLE}");
-    sqlx::query(AssertSqlSafe(sql))
-        .execute(tx)
-        .await?;
+    let sql = format!("DELETE FROM {TABLE}");
+    sqlx::query(AssertSqlSafe(sql)).execute(tx).await?;
     Ok(())
 }

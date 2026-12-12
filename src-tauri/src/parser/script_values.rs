@@ -1,8 +1,8 @@
-use std::path::{Path, PathBuf};
+use std::path::{Path};
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::{commands::AppError, seeder::{JominiNode, get_scalar_value, jomini_parser}};
+use crate::{commands::AppError, parser::{JominiNode, get_scalar_value, jomini_parser}};
 
 const T_SCRIPT_VALUES: &str = "_script_values";
 const T_COLS_SCRIPT_VALUES: [&str; 3] = ["tipo", "name", "value"];
@@ -32,28 +32,34 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     del_tx.commit().await?;
 
     let gp = Path::new(&game_path);
-    let gp_buf = gp.join("game").join("common").join("script_values");
+    let gp_buf_base = gp.join("game").join("common");
 
     let mut records: Vec<ScriptValue> = Vec::new();
     let mut failed_values: Vec<ScriptValueFailed> = Vec::new();
 
+    // script values directory
+    let gp_buf = gp_buf_base.join("script_values");
     for dir_entry in gp_buf.read_dir()?
     {
         if let Ok(dir_entry) = dir_entry {
             if dir_entry.path().is_file() {
-                failed_values.append(&mut process_file(&mut records, dir_entry.path()).await);
+                failed_values.append(&mut process_file(&mut records, &dir_entry.path())?);
             } else {
                 for file in dir_entry
                     .path()
                     .read_dir()?
                 {
                     if let Ok(file) = file {
-                        failed_values.append(&mut process_file(&mut records, file.path()).await);
+                        failed_values.append(&mut process_file(&mut records, &file.path())?);
                     }
                 }
             }
         }
     }
+
+    // File specific values
+    let file = gp_buf_base.join("buildings").join("great_district_buildings").join("republic_great_plaza_district_buildings.txt");
+    failed_values.append(&mut process_file(&mut records, &file)?);
 
     // Failed values conocidos:
     // low_camp_temperament_value y high_camp_temperament_value tienen un valor raro
@@ -72,7 +78,7 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     Ok(())
 }
 
-async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<ScriptValueFailed> {
+fn process_file(records: &mut Vec<ScriptValue>, filepath: &Path) -> Result<Vec<ScriptValueFailed>, AppError> {
     if filepath
         .extension()
         .expect("Error al tomar la extensión del archivo")
@@ -81,7 +87,7 @@ async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<
         let try_later = &mut Vec::new();
 
         // Parse
-        let file_script_values = jomini_parser(filepath.clone());
+        let file_script_values = jomini_parser(&filepath);
 
         // Process
         let tipo = filepath
@@ -112,9 +118,9 @@ async fn process_file(records: &mut Vec<ScriptValue>, filepath: PathBuf) -> Vec<
                 failed_values.push(again.clone());
             }
         }
-        return failed_values;
+        return Ok(failed_values);
     } else {
-        Vec::new()
+        Ok(Vec::new())
     }
 }
 

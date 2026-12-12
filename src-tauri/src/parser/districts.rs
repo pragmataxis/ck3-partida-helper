@@ -1,11 +1,10 @@
-use std::path::{Path, PathBuf};
+use std::path::{Path};
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError,
-    seeder::{
-        get_block_value, get_child_value_string, get_scalar_value, jomini_parser, JominiNode,
+    commands::AppError, parser::{
+        JominiNode, get_block_value, get_child_value_string, get_scalar_value, jomini_parser, process_path,
     },
 };
 
@@ -42,15 +41,11 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     del_tx.commit().await?;
 
     let gp = Path::new(&game_path);
-    let gp_buf: PathBuf = gp.join("game").join("common").join("districts");
+    let gp_buf = gp.join("game").join("common").join("districts");
 
     let mut records: Vec<District> = Vec::new();
 
-    for file in gp_buf.read_dir()? {
-        if let Ok(file) = file {
-            process_file(&mut records, file.path()).await?;
-        }
-    }
+    process_path(&process_file, &mut records, &gp_buf)?;
 
     let mut ins_tx = pool.begin().await?;
     // Insertar cada district
@@ -63,14 +58,14 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     Ok(())
 }
 
-async fn process_file(records: &mut Vec<District>, filepath: PathBuf) -> Result<(), AppError> {
+fn process_file(records: &mut Vec<District>, filepath: &Path) -> Result<(), AppError> {
     if filepath
         .extension()
         .expect("Error al tomar la extensión del archivo")
         .eq("txt")
     {
         // Parse
-        let file_districts = jomini_parser(filepath);
+        let file_districts = jomini_parser(&filepath);
 
         // Process
         for district_node in file_districts {

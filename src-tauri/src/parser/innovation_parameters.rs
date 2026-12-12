@@ -1,22 +1,21 @@
 use std::{
     collections::HashMap,
-    path::{Path, PathBuf},
+    path::{Path},
 };
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError,
-    seeder::{get_block_value, get_child_value_block, jomini_parser},
+    commands::AppError, parser::{get_block_value, get_child_value_block, jomini_parser, process_path},
 };
 
 // used as building modifiers parameters
 
-const TABLE: &str = "_tenet_parameters";
-const T_COLS: [&str; 2] = ["tenet", "parameter"];
+const TABLE: &str = "_innovation_parameters";
+const T_COLS: [&str; 2] = ["innovation", "parameter"];
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
-    println!("Seeding TENET PARAMETERS...");
+    println!("Seeding INNOVATION PARAMETERS...");
 
     // Clean existing data to re-seed
     let mut del_tx = pool.begin().await?;
@@ -27,18 +26,12 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     let gp_buf = gp
         .join("game")
         .join("common")
-        .join("religion")
-        .join("tenet_types");
+        .join("culture")
+        .join("innovations");
 
     let mut records: HashMap<String, Vec<String>> = HashMap::new();
 
-    for file in gp_buf.read_dir()? {
-        if let Ok(file) = file {
-            if file.path().extension().unwrap().eq("txt") {
-                process_file(&mut records, file.path()).await?;
-            }
-        }
-    }
+    process_path(&process_file, &mut records, &gp_buf)?;
 
     let mut ins_tx = pool.begin().await?;
     for record in records {
@@ -48,15 +41,15 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     }
     ins_tx.commit().await?;
 
-    println!("Tenet parameters insertados con éxito!");
+    println!("Innovation parameters insertados con éxito!");
     Ok(())
 }
 
-async fn process_file(
+fn process_file(
     records: &mut HashMap<String, Vec<String>>,
-    filepath: PathBuf,
+    filepath: &Path,
 ) -> Result<(), AppError> {
-    let nodes = jomini_parser(filepath);
+    let nodes = jomini_parser(&filepath);
     for node in nodes {
         let mut parameters = Vec::new();
         for p in get_child_value_block(&get_block_value(&node), "parameters").unwrap_or_default() {
@@ -69,14 +62,14 @@ async fn process_file(
 
 async fn insert_data(
     tx: &mut SqliteConnection,
-    tenet: &str,
+    innovation: &str,
     parameter: &str,
 ) -> Result<(), AppError> {
     let t_cols = T_COLS.join(", ");
 
     let sql = format!("INSERT INTO {TABLE}({t_cols}) VALUES (?, ?)");
     sqlx::query(AssertSqlSafe(sql))
-        .bind(tenet)
+        .bind(innovation)
         .bind(parameter)
         .execute(&mut *tx)
         .await?;

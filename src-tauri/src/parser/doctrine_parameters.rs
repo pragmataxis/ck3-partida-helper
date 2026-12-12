@@ -1,29 +1,28 @@
 use std::{
     collections::{HashSet},
-    path::{Path, PathBuf},
+    path::{Path},
 };
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError,
-    seeder::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser},
+    commands::AppError, parser::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser, process_path},
 };
 
 // required to add to a hashset
 #[derive(Debug, Eq, PartialEq, Hash)]
-struct TraditionParameters {
-    category: String,
-    tradition: String,
+struct DoctrineParameters {
+    grupo: String,
+    doctrine: String,
     parameters: Vec<String>,
 }
 
 // used as building modifiers parameters
-const TABLE: &str = "_tradition_parameters";
-const T_COLS: [&str; 3] = ["category", "tradition", "parameter"];
+const TABLE: &str = "_doctrine_parameters";
+const T_COLS: [&str; 3] = ["grupo", "doctrine", "parameter"];
 
 pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> {
-    println!("Seeding TRADITION PARAMETERS...");
+    println!("Seeding DOCTRINE PARAMETERS...");
 
     // Clean existing data to re-seed
     let mut del_tx = pool.begin().await?;
@@ -34,18 +33,12 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     let gp_buf = gp
         .join("game")
         .join("common")
-        .join("culture")
-        .join("traditions");
+        .join("religion")
+        .join("doctrine_types");
 
-    let mut records: HashSet<TraditionParameters> = HashSet::new();
+    let mut records: HashSet<DoctrineParameters> = HashSet::new();
 
-    for file in gp_buf.read_dir()? {
-        if let Ok(file) = file {
-            if file.path().extension().unwrap().eq("txt") {
-                process_file(&mut records, file.path()).await?;
-            }
-        }
-    }
+    process_path(&process_file, &mut records, &gp_buf)?;
 
     let mut ins_tx = pool.begin().await?;
     for record in records {
@@ -53,24 +46,24 @@ pub async fn seed(pool: &Pool<Sqlite>, game_path: &str) -> Result<(), AppError> 
     }
     ins_tx.commit().await?;
 
-    println!("Tradition parameters insertados con éxito!");
+    println!("Doctrine parameters insertados con éxito!");
     Ok(())
 }
 
-async fn process_file(
-    records: &mut HashSet<TraditionParameters>,
-    filepath: PathBuf,
+fn process_file(
+    records: &mut HashSet<DoctrineParameters>,
+    filepath: &Path,
 ) -> Result<(), AppError> {
-    let nodes = jomini_parser(filepath);
+    let nodes = jomini_parser(&filepath);
     for node in nodes {
         let mut parameters = Vec::new();
         let block = &get_block_value(&node);
         for p in get_child_value_block(block, "parameters").unwrap_or_default() {
-            parameters.push(p.key); // lista de keys. ojo! llevan = yes, estoy asumiendo que no hay ninguna = no
+            parameters.push(p.key); // lista de keys
         }
-        records.insert(TraditionParameters {
-            category: get_child_value_string(block, "category").unwrap(),
-            tradition: node.key,
+        records.insert(DoctrineParameters {
+            grupo: get_child_value_string(block, "doctrine_group_type").unwrap(),
+            doctrine: node.key,
             parameters: parameters,
         });
     }
@@ -79,7 +72,7 @@ async fn process_file(
 
 async fn insert_data(
     tx: &mut SqliteConnection,
-    record: TraditionParameters,
+    record: DoctrineParameters,
 ) -> Result<(), AppError> {
     let t_cols = T_COLS.join(", ");
     let interrogation_cols = T_COLS.map(|_| "?").join(", ");
@@ -87,8 +80,8 @@ async fn insert_data(
     for parameter in record.parameters {
         let sql = format!("INSERT INTO {TABLE}({t_cols}) VALUES ({interrogation_cols})");
         sqlx::query(AssertSqlSafe(sql))
-            .bind(&record.category)
-            .bind(&record.tradition)
+            .bind(&record.grupo)
+            .bind(&record.doctrine)
             .bind(parameter)
             .execute(&mut *tx)
             .await?;

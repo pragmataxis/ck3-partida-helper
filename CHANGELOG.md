@@ -1,5 +1,21 @@
 # Changelog
 
+## [v0.2.0] - 2026-12-12
+
+### Features
+
+- First migrations directory name changed to the version they belong to (v0.1.0) to avoid overwritting them.
+- Refactored "seeder.rs" to "parser.rs"
+- Created generic directory files processor and refactored every seeder (except script_values) to use it instead.
+- Refactored modifiers loading process and display in both list of Buildings and District-Buildings Planner.
+    - Added dynasty perks seeding.
+
+### Fixes
+
+- republic_great_plaza_district_buildings not showing Civic Taxes value correctly. 
+- District-Buildings Planner not filtering districts correctly on selecting a Holding.
+- Translated localization (only Spanish fully tested) - still experimental.
+
 ## [v0.1.1] - 2026-12-09
 
 ### Fixed
@@ -16,5 +32,6 @@ First release.
     - District tables and Building-Districts tables generators, showing which buildings can be constructed in a district (District -> Buildings) and which districts a building can be constructed in (Building -> Districts), respectively.
 - **District-Buildings planner**, to plan what districts and buildings add to holdings. 
 
+[v0.2.0]: https://github.com/pragmataxis/ck3-partida-helper/compare/v0.1.1...v0.2.0
 [v0.1.1]: https://github.com/pragmataxis/ck3-partida-helper/compare/v0.1.0...v0.1.1
 [v0.1.0]: https://github.com/pragmataxis/ck3-partida-helper/releases/tag/v0.1.0
