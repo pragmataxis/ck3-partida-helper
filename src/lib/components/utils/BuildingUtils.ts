@@ -43,8 +43,12 @@ function getGeneralModifiers(level: BuildingLevel): string[] {
 
 function parseParameter(pm: ParameterModifiers): string{
     let result: string[] = [];
-    if (pm.parameter_value){
-        result.push(pm.parameter_text ?? pm.parameter_value);
+    if (pm.parameter_key){
+        let negation = "";
+        if (pm.parameter_key === "not_parameter"){
+            negation+="NOT ";
+        }
+        result.push(negation+(pm.parameter_text ?? pm.parameter_value));
     }
     if (pm.terrain){
         result.push("Terrain: "+pm.terrain);

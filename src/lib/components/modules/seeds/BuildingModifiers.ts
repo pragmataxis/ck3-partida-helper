@@ -52,9 +52,13 @@ export interface Modifier {
 
 export const buildingModifierrService = { fillParametersLocalization, fillBuildingsModifiers };
 
-let cacheParameterLocalization: Map<string, { grupo: string, parameter_text: string }> = new Map();
+/**
+ * Los parámetros se muestran como "grupo: parameter_text or parameter_text and grupo: parameter_text or parameter_text"
+ */
+let cacheParameterLocalization: Map<string, string> = new Map();
 async function fillParametersLocalization() {
     if (cacheParameterLocalization.size > 0) {
+        console.log(cacheParameterLocalization)
         return;
     }
     const db = await getDB();
@@ -63,8 +67,25 @@ async function fillParametersLocalization() {
         parameter_key: string,
         parameter_text: string
     }[]>(getParametersText);
+
+    let rawPL: {key: string, groups: {group: string, texts: string[]}[]}[] = []
     result.forEach(r => {
-        cacheParameterLocalization.set(r.parameter_key, { grupo: r.grupo, parameter_text: r.parameter_text })
+        let pKey = rawPL.find(rpl => rpl.key === r.parameter_key);
+        if(!pKey){
+            pKey = {key: r.parameter_key, groups: []}
+            rawPL.push(pKey);
+        }
+
+        let pGroup = pKey.groups.find(pk => pk.group === r.grupo);
+        if(!pGroup){
+            pGroup = {group: r.grupo, texts: []}
+            pKey.groups.push(pGroup);
+        }
+
+        pGroup.texts.push(r.parameter_text ?? r.parameter_key)
+    });
+    rawPL.forEach(rpl => {
+        cacheParameterLocalization.set(rpl.key, rpl.groups.map(g => g.group+": "+g.texts.join(" or ")).join(" and "));
     })
 }
 
@@ -145,7 +166,7 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
             paraModifier = {
                 parameter_key: m.parameter_key,
                 parameter_value: m.parameter_value,
-                parameter_text: m.parameter_value ? cacheParameterLocalization.get(m.parameter_value)?.parameter_text ?? m.parameter_value : "",
+                parameter_text: m.parameter_value ? cacheParameterLocalization.get(m.parameter_value) ?? m.parameter_value : "",
                 terrain: m.terrain_value?.replace("_", " "),
                 is_coastal: m.is_coastal_value,
                 is_riverside: m.is_riverside_value,
@@ -195,7 +216,10 @@ function getTradeGoodRequirements(trade_good_requirements?: string | null): Trad
         if (tipo.startsWith("not_")) {
             pre_para_text = "NOT "
         }
-        let parameter_text = cacheParameterLocalization.get(parameter)?.parameter_text;
+        let parameter_text = cacheParameterLocalization.get(parameter);
+        if (tipo == "province_size") { // si no aparece como un número sin ningún identificador
+            parameter_text = "province size " + parameter
+        }
 
         requirements.push({
             parameter_tipo: tipo,
