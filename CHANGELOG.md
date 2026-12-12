@@ -2,15 +2,18 @@
 
 ## Ongoing (v0.2.0)
 
+### Features
+
 - First migrations directory name changed to the version they belong to (v0.1.0) to avoid overwritting them.
 - Refactored "seeder.rs" to "parser.rs"
 - Created generic directory files processor and refactored every seeder (except script_values) to use it instead.
 - Refactored modifiers loading process and display in both list of Buildings and District-Buildings Planner.
     - Added dynasty perks seeding.
 
-### Fixed
+### Fixes
 
 - republic_great_plaza_district_buildings not showing Civic Taxes value correctly. 
+- District-Buildings Planner not filtering districts correctly on selecting a Holding.
 
 ## [v0.1.1] - 2026-12-09
 
