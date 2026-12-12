@@ -273,7 +273,7 @@
             <h5>
                 Requirement(s): {reqModifiers.trade_good_requirements
                     .map((tgr) => tgr.parameter_text)
-                    .join(" and ")}
+                    .join(", and ")}
             </h5>
             <div>
                 {@render buildModifier(reqModifiers)}
