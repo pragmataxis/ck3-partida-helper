@@ -1,10 +1,12 @@
 # Changelog
 
-## Ongoing
+## Ongoing (v0.2.0)
 
 - First migrations directory name changed to the version they belong to (v0.1.0) to avoid overwritting them.
 - Refactored "seeder.rs" to "parser.rs"
 - Created generic directory files processor and refactored every seeder (except script_values) to use it instead.
+- Refactored modifiers loading process and display in both list of Buildings and District-Buildings Planner.
+    - Added dynasty perks seeding.
 
 ### Fixed
 

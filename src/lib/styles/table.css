@@ -12,10 +12,10 @@ table {
     th,
     td {
         border: 1px black dashed;
-        padding: 10px;
 
         /* El max height no funciona en tr ni td*/
-        .td{
+        .td {
+            padding: 10px;
             max-height: 200px;
             overflow-y: auto;
         }
@@ -29,27 +29,36 @@ table {
         border-bottom: 2px solid black;
     }
 
-    h2, h3, h4{
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
         margin: 0;
         padding: 0;
     }
 
-    h3{
+    h2 {
         text-align: center;
-        margin-bottom: 0.5rem;
-    }
-    .parametrized{
-        margin-bottom: 0.5rem;
+        font-style: italic;
+        font-size: small;
     }
 
-    .trade_good_requirements::before{
-        content: " ";
-    }
-    .trade_good_requirements{
-        font-size: smaller;
+    h5,
+    h6 {
+        text-align: right;
     }
 
-    .other_names{
+    .subgroup {
+        font-size: small;
+    }
+    .subgroup > div{
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .other_names {
         display: block;
         font-size: smaller;
     }
@@ -89,6 +98,7 @@ table {
 
     button {
         border-radius: 0;
+        width: 100%;
     }
 
     button.green {

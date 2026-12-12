@@ -21,6 +21,7 @@
         pillar_parameters: false,
         innovation_parameters: false,
         government_flags: false,
+        dynasty_perks: false,
         holdings: false,
         districts: false,
         buildings: false,
@@ -70,10 +71,11 @@
             tradition_parameters: true,
             pillar_parameters: true,
             innovation_parameters: true,
+            government_flags: true,
+            dynasty_perks: true,
             buildings: true,
             holdings: true,
             districts: true,
-            government_flags: true,
         };
         doSeeding();
     }
