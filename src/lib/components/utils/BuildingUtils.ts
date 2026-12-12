@@ -59,14 +59,14 @@ function parseParameter(pm: ParameterModifiers): string{
     if (pm.is_riverside){
         result.push("Is riverside");
     }
-    return result.join(" and ");
+    return result.join(", and ");
 }
 
 function parseModifier(m: Modifier): string {
     let key = '';
     let tValue = '';
 
-    // Hardcoded keys (véase Building.ts)
+    // Harcoded keys
     switch (m.key) {
         case 'character_capital_county_monthly_prosperity_growth_add':
             key = 'Capital County Monthly Prosperity Growth';
@@ -81,8 +81,6 @@ function parseModifier(m: Modifier): string {
             key = 'Negated Learning Penalty';
             break;
         case 'build_gold_cost':
-            key = 'Construction Cost'
-            break;
         case 'build_prestige_cost':
             key = 'Construction Cost'
             break;
@@ -97,6 +95,12 @@ function parseModifier(m: Modifier): string {
             break;
         case 'advantage_against_coreligionists':
             key = 'Advantage against co-religionists'
+            break;
+        case 'monthly_legitimacy_add':
+            key = 'Monthly Legitimacy';
+            break;
+        case 'district_build_gold_cost':
+            key = 'District Construction Cost'
             break;
         // Exists but it requires further data
         case 'inverted_prosperity_per_province_size_level':

@@ -107,6 +107,41 @@ fn process_file(
     Ok(())
 }
 
+// prefix, suffix
+const REMOVE_ICONS: [(&str, &str); 4] = [
+    ("[GetVassalStance( '", "' ).GetTextIcon]"),
+    ("[", "_i]"),
+    ("@", "!"),
+    ("[GetLocalPlayer", "PietyTextIcon]"),
+];
+const REPLACE_BRACKETS: [(&str, &str); 24] = [
+    ("[GetScheme('", "').GetTypeName]"),
+    ("[GetVassalStance( '", "' ).GetName]"),
+    ("[GetTradeGoodType('", "').GetName]"),
+    ("[GetTradeGoodCategory('", "').GetNameWithIcon]"),
+    ("[GetTradeGoodCategory('", "').GetName]"),
+    ("[GetTrait('", "').GetName(GetNullCharacter)]"),
+    ("[GetTrait('", "').GetName( GetNullCharacter )]"),
+    ("[GetTrait('", "').GetName( GetNullCharacter )]"),
+    ("[GetGovernment( '", "' ).GetName]"),
+    ("[GetBuildingType('", "').GetName]"),
+    ("[GetDistrictType('", "').GetName]"),
+    // I18n
+    ("[GetScheme('", "').GetTypeName||l]"),
+    ("[GetVassalStance( '","' ).GetName|l]"),
+    ("[GetTradeGoodType('", "').GetName|l]"),
+    ("[GetTradeGoodCategory('", "').GetNameWithIcon|l]"),
+    ("[GetTradeGoodCategory('", "').GetName|l]"),
+    ("[GetTrait('", "').GetName(GetNullCharacter)|l]"),
+    ("[GetTrait('", "').GetName( GetNullCharacter )|l]"),
+    ("[GetTrait('", "').GetName( GetNullCharacter )|l]"),
+    ("[GetGovernment( '", "' ).GetName|l]"),
+    ("[GetBuildingType('", "').GetName|l]"),
+    ("[GetDistrictType('", "').GetName|l]"),
+    ("[GetTerrain( '", "' ).GetName|El]"),
+    ("[GetScheme('", "').GetTypeName|l]")
+];
+
 /**
  * Procesa los keys de una localización: si la puede modificar, la devuelve;
  * si no, devuelve None.
@@ -117,54 +152,21 @@ fn process_loc(
 ) -> Option<String> {
     let mut value = og_loc.1.clone();
 
-    // Remove unnecesary values
-    value = remove_icon(&value, "[GetVassalStance( '", "' ).GetTextIcon]");
-    value = remove_icon(&value, "[", "_i]");
-    value = remove_icon(&value, "@", "!");
-    value = remove_icon(&value, "[GetLocalPlayer", "PietyTextIcon]");
+    for ri in REMOVE_ICONS {
+        value = remove_icon(&value, ri.0, ri.1)
+    }
 
     value = replace_dollar_refs(localizations, &value);
-    value = replace_get_brackets(localizations, &value, "[GetScheme('", "').GetTypeName]");
-    value = replace_get_brackets(localizations, &value, "[GetVassalStance( '", "' ).GetName]");
-    value = replace_get_brackets(localizations, &value, "[GetTradeGoodType('", "').GetName]");
-    //trade_category_farmed_goods
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTradeGoodCategory('",
-        "').GetNameWithIcon]",
-    );
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTradeGoodCategory('",
-        "').GetName]",
-    );
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTrait('",
-        "').GetName(GetNullCharacter)]",
-    );
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTrait('",
-        "').GetName( GetNullCharacter )]",
-    );
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTrait('",
-        "').GetName( GetNullCharacter )]",
-    );
-    // administrative_government
-    value = replace_get_brackets(localizations, &value, "[GetGovernment( '", "' ).GetName]");
-    value = replace_get_brackets(localizations, &value, "[GetBuildingType('", "').GetName]");
-    value = replace_get_brackets(localizations, &value, "[GetDistrictType('", "').GetName]");
+    
+    for rb in REPLACE_BRACKETS {
+        value = replace_get_brackets(localizations, &value, rb.0, rb.1)
+    }
 
-    // todo concept de otros idiomas como [Concept( 'stationed', 'acantonados' )|lE]
+    // [concepto|e]
     value = replace_concepts(localizations, &value);
+    // [Concept( 'conpcet', 'traduccion' )|lE] y [Concept('stationed', 'acantonados')|E]
+    value = replace_complex_concepts(localizations, "[Concept( '", &value);
+    value = replace_complex_concepts(localizations, "[Concept('", &value);
 
     if value.eq(og_loc.1) {
         None
@@ -207,6 +209,7 @@ fn replace_dollar_refs(localizations: &HashMap<String, String>, og_value: &str) 
 
 /**
  * Tries to modify all [concept|e]/[concept|E] with actual values
+ * También las traducciones como [concept|lE]
  */
 fn replace_concepts(localizations: &HashMap<String, String>, input: &str) -> String {
     let mut new_value = String::new();
@@ -230,12 +233,63 @@ fn replace_concepts(localizations: &HashMap<String, String>, input: &str) -> Str
             localizations.get(&format!("game_concept_{}", key))
         } else if let Some(key) = raw_key.strip_suffix("|E") {
             localizations.get(&format!("game_concept_{}", key))
+        } else if let Some(key) = raw_key.strip_suffix("|le") {
+            localizations.get(&format!("game_concept_{}", key))
+        } else if let Some(key) = raw_key.strip_suffix("|lE") {
+            localizations.get(&format!("game_concept_{}", key))
+        } else if let Some(key) = raw_key.strip_suffix("|El") {
+            localizations.get(&format!("game_concept_{}", key))
+        } else if let Some(key) = raw_key.strip_suffix("|EU") {
+            localizations.get(&format!("game_concept_{}", key))
         } else {
             None
         };
 
         new_value.push_str(replacement.as_deref().unwrap_or(&token.to_string()));
         rest = &after[end + 1..];
+    }
+
+    new_value.push_str(rest);
+    new_value
+}
+
+
+/**
+ * Tries to modify all [Concept( 'concept', 'traduccion' )|lE] with actual values
+ */
+fn replace_complex_concepts(localizations: &HashMap<String, String>, prefix: &str, input: &str) -> String {
+    let infix = "', '";
+    let _suffix: &str = "' )|lE]";
+
+    let mut new_value = String::new();
+    let mut rest = input;
+
+    while let Some(start) = rest.find(prefix) {
+        new_value.push_str(&rest[..start]); // all antes de [ (no incluido)
+        let candidate = &rest[start..]; // [Concept( 'concept', 'traduccion' )|lE] etc etc etc
+
+        // Si no encuentra el ', ' intermedio, simplemente devuelve el value como está
+        let Some(middle) = candidate.find(infix) else {
+            new_value.push_str(&rest[start..]);
+            return new_value;
+        };
+
+        // Si no encuentra el ] de cierre, simplemente devuelve el value como está
+        let Some(end) = candidate.find(']') else {
+            new_value.push_str(&rest[start..]);
+            return new_value;
+        };
+
+        let token = &candidate[..=end];  // everything inside     [Concept( 'concept', 'traduccion' )|lE]
+
+        let raw_key: &str = &candidate[..middle]// [Concept( 'concept
+            .strip_prefix(prefix) // concept
+            .unwrap();
+        
+        let replacement = localizations.get(&format!("game_concept_{}", raw_key));
+
+        new_value.push_str(replacement.as_deref().unwrap_or(&token.to_string()));
+        rest = &candidate[end + 1..];
     }
 
     new_value.push_str(rest);

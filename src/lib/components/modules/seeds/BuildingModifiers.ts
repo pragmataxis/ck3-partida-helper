@@ -85,7 +85,7 @@ async function fillParametersLocalization() {
         pGroup.texts.push(r.parameter_text ?? r.parameter_key)
     });
     rawPL.forEach(rpl => {
-        cacheParameterLocalization.set(rpl.key, rpl.groups.map(g => g.group+": "+g.texts.join(" or ")).join(" and "));
+        cacheParameterLocalization.set(rpl.key, rpl.groups.map(g => g.group+": "+g.texts.join(" or ")).join(", and "));
     })
 }
 
