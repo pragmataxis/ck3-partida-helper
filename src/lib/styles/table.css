@@ -41,10 +41,6 @@ table {
         text-align: right;
     }
 
-    .tradeNeedModifiers > hr{
-        border-style: dotted;
-    }
-
     .other_names{
         display: block;
         font-size: smaller;

@@ -241,7 +241,6 @@
     </div>
     {#each paraModifiers?.trade_need_modifiers.filter((tnm) => tnm.trade_good) as tradeNeedModifiers}
         <div class="tradeNeedModifiers">
-        <hr>
             <h4>Trade good need met: {tradeNeedModifiers.trade_good_text}</h4>
             <div>
                 {@render buildTradeNeedModifiers(tradeNeedModifiers)}

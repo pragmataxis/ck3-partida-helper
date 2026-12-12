@@ -2,14 +2,13 @@ use tauri_plugin_sql::{Migration, MigrationKind};
 
 pub fn get_migrations() -> Vec<Migration> {
     vec![
-        // Basic tables
+        // v0.1.0
         Migration {
             version: 1,
             description: "create_basic_tables",
             sql: include_str!("../migrations/000-base.sql"),
             kind: MigrationKind::Up,
         },
-        // Seed tables
         Migration {
             version: 2,
             description: "create_seed_common_tables",
@@ -46,6 +45,12 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/v0.1.0/005-parameters.sql"),
             kind: MigrationKind::Up,
         },
-        // User tables
+        // v0.2.0
+        Migration {
+            version: 8,
+            description: "create_seed_dynasty_perks_tables",
+            sql: include_str!("../migrations/v0.2.0/001-dynasty_perks.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }

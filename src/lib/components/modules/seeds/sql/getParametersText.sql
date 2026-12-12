@@ -36,4 +36,10 @@ UNION ALL
 
 select 'government', gf.flag, l.value from _government_flags gf
 left join _localization l on gf.government = l.key
+
+UNION ALL
+
+-- substr -1 es el nivel del legacy
+select 'dynasty perk', dlp.perk, l.value || ' (' || substr(dlp.perk, -1) || ')' from _dynasty_legacy_perks dlp
+left join _localization l on dlp.legacy_track || '_name' = l.key
 )

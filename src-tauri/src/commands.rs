@@ -12,6 +12,7 @@ use crate::parser::{
     localization as LocalizationSeeder, pillar_parameters as PillarParameterSeeder,
     script_values as ScriptValueSeeder, tenet_parameters as TenetParameterSeeder,
     terrains as TerrainSeeder, tradition_parameters as TraditionParameterSeeder,
+    dynasty_perks as DynastyPerksSeeder
 };
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -46,6 +47,7 @@ pub struct Seedings {
     pillar_parameters: bool,
     innovation_parameters: bool,
     government_flags: bool,
+    dynasty_perks: bool,
     holdings: bool,
     districts: bool,
     buildings: bool,
@@ -127,6 +129,9 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     }
     if seedings.government_flags {
         GovernmentFlagsSeeder::seed(&pool, &game_path).await?;
+    }
+    if seedings.dynasty_perks {
+        DynastyPerksSeeder::seed(&pool, &game_path).await?;
     }
 
     if seedings.holdings {
