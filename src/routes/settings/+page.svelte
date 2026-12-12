@@ -142,11 +142,3 @@
     <button type="submit">Seed selected!</button>
 </form>
 <button onclick={seedAll}>Seed all!</button>
-
-<style>
-    input[type="text"] {
-        font-family: monospace;
-        width: 100%;
-        max-width: 500px;
-    }
-</style>

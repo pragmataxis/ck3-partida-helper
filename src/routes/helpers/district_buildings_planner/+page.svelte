@@ -1,8 +1,5 @@
 <script lang="ts">
     import { onMount, type Snippet } from "svelte";
-    import "./style.css";
-    import "$lib/styles/table.css";
-
     import {
         holdingService,
         type Holding,

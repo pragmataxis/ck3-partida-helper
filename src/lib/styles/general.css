@@ -1,10 +1,88 @@
-.info button{
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Regular.ttf);
+    font-weight: normal; /* 400 */
+    font-style: normal;
+}
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Bold.ttf);
+    font-weight: bold; /* 700 */
+    font-style: normal;
+}
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Italic.ttf);
+    font-weight: normal;
+    font-style: italic;
+}
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-BoldItalic.ttf);
+    font-weight: normal;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Medium.ttf);
+    font-weight: 500;
+    font-style: normal;
+}
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-MediumItalic.ttf);
+    font-weight: 500;
+    font-style: italic;
+}
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-SemiBold.ttf);
+    font-weight: 600;
+    font-style: normal;
+}
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-SemiBoldItalic.ttf);
+    font-weight: 600;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: Lusitana;
+    src: url(fonts/Lusitana/Lusitana-Regular.ttf);
+}
+
+/* Globales */
+:root {
+    --color-background: antiquewhite;
+
+    .dark_theme {
+        /* todo */
+    }
+}
+
+* {
+    margin: 0;
+    padding: 0
+}
+
+html, body, .container, main{
+    height: 100%;
+}
+
+body {
+    font-family: LibreBask, Georgia, "Liberation Serif", serif;
+    background-color: var(--color-background);
+}
+
+.info button {
     color: green;
     border: 0;
     padding: 5px;
 }
 
-.error button{
+.error button {
     color: red;
     border: 0;
     padding: 5px;
