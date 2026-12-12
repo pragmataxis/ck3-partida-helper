@@ -59,7 +59,7 @@ function parseParameter(pm: ParameterModifiers): string{
     if (pm.is_riverside){
         result.push("Is riverside");
     }
-    return result.join(" and ");
+    return result.join(", and ");
 }
 
 function parseModifier(m: Modifier): string {
