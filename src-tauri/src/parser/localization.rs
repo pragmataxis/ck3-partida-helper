@@ -107,6 +107,27 @@ fn process_file(
     Ok(())
 }
 
+// prefix, suffix
+const REMOVE_ICONS: [(&str, &str); 4] = [
+    ("[GetVassalStance( '", "' ).GetTextIcon]"),
+    ("[", "_i]"),
+    ("@", "!"),
+    ("[GetLocalPlayer", "PietyTextIcon]"),
+];
+const REPLACE_BRACKETS: [(&str, &str); 11] = [
+    ("[GetScheme('", "').GetTypeName]"),
+    ("[GetVassalStance( '", "' ).GetName]"),
+    ("[GetTradeGoodType('", "').GetName]"),
+    ("[GetTradeGoodCategory('", "').GetNameWithIcon]"),
+    ("[GetTradeGoodCategory('", "').GetName]"),
+    ("[GetTrait('", "').GetName(GetNullCharacter)]"),
+    ("[GetTrait('", "').GetName( GetNullCharacter )]"),
+    ("[GetTrait('", "').GetName( GetNullCharacter )]"),
+    ("[GetGovernment( '", "' ).GetName]"),
+    ("[GetBuildingType('", "').GetName]"),
+    ("[GetDistrictType('", "').GetName]")
+];
+
 /**
  * Procesa los keys de una localización: si la puede modificar, la devuelve;
  * si no, devuelve None.
@@ -117,51 +138,15 @@ fn process_loc(
 ) -> Option<String> {
     let mut value = og_loc.1.clone();
 
-    // Remove unnecesary values
-    value = remove_icon(&value, "[GetVassalStance( '", "' ).GetTextIcon]");
-    value = remove_icon(&value, "[", "_i]");
-    value = remove_icon(&value, "@", "!");
-    value = remove_icon(&value, "[GetLocalPlayer", "PietyTextIcon]");
+    for ri in REMOVE_ICONS {
+        value = remove_icon(&value, ri.0, ri.1)
+    }
 
     value = replace_dollar_refs(localizations, &value);
-    value = replace_get_brackets(localizations, &value, "[GetScheme('", "').GetTypeName]");
-    value = replace_get_brackets(localizations, &value, "[GetVassalStance( '", "' ).GetName]");
-    value = replace_get_brackets(localizations, &value, "[GetTradeGoodType('", "').GetName]");
-    //trade_category_farmed_goods
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTradeGoodCategory('",
-        "').GetNameWithIcon]",
-    );
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTradeGoodCategory('",
-        "').GetName]",
-    );
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTrait('",
-        "').GetName(GetNullCharacter)]",
-    );
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTrait('",
-        "').GetName( GetNullCharacter )]",
-    );
-    value = replace_get_brackets(
-        localizations,
-        &value,
-        "[GetTrait('",
-        "').GetName( GetNullCharacter )]",
-    );
-    // administrative_government
-    value = replace_get_brackets(localizations, &value, "[GetGovernment( '", "' ).GetName]");
-    value = replace_get_brackets(localizations, &value, "[GetBuildingType('", "').GetName]");
-    value = replace_get_brackets(localizations, &value, "[GetDistrictType('", "').GetName]");
+    
+    for rb in REPLACE_BRACKETS {
+        value = replace_get_brackets(localizations, &value, rb.0, rb.1)
+    }
 
     // todo concept de otros idiomas como [Concept( 'stationed', 'acantonados' )|lE]
     value = replace_concepts(localizations, &value);

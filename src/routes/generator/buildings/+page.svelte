@@ -81,13 +81,13 @@
     {#if selectedGroup}
         {#if selectedGroup.grupo == "all"}
             {#each groups as g}
-                <h2>{g.grupo}</h2>
+                <h2>{g.grupo.replaceAll("_", " ")}</h2>
                 {#each getBuildingsByGroup(g.grupo) as building}
                     {@render buildTable(building)}
                 {/each}
             {/each}
         {:else}
-            <h2>{selectedGroup.grupo}</h2>
+            <h2>{selectedGroup.grupo.replaceAll("_", " ")}</h2>
             {#each group as building}
                 {@render buildTable(building)}
             {/each}
@@ -97,7 +97,7 @@
 
 {#snippet buildTable(building: Building)}
     <table>
-        <caption>{building.name}</caption>
+        <caption>{building.name.replaceAll("_", " ")}</caption>
         <thead>
             <tr>
                 <th rowspan="2">Level</th>
