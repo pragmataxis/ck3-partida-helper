@@ -1,21 +1,26 @@
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Regular.ttf);
-    font-weight: normal; /* 400 */
+    font-weight: normal;
+    /* 400 */
     font-style: normal;
 }
+
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Bold.ttf);
-    font-weight: bold; /* 700 */
+    font-weight: bold;
+    /* 700 */
     font-style: normal;
 }
+
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Italic.ttf);
     font-weight: normal;
     font-style: italic;
 }
+
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-BoldItalic.ttf);
@@ -29,18 +34,21 @@
     font-weight: 500;
     font-style: normal;
 }
+
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-MediumItalic.ttf);
     font-weight: 500;
     font-style: italic;
 }
+
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-SemiBold.ttf);
     font-weight: 600;
     font-style: normal;
 }
+
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-SemiBoldItalic.ttf);
@@ -56,6 +64,9 @@
 /* Globales */
 :root {
     --color-background: antiquewhite;
+    --border_red: medium outset maroon;
+    --border_green: medium outset darkgreen;
+    --border_gray: medium outset black;
 
     .dark_theme {
         /* todo */
@@ -64,10 +75,15 @@
 
 * {
     margin: 0;
-    padding: 0
+    padding: 0;
+    box-sizing: border-box;
+    /* the padding and border are included in the calculation of the width and height */
 }
 
-html, body, .container, main{
+html,
+body,
+.container,
+main {
     height: 100%;
 }
 
@@ -76,14 +92,61 @@ body {
     background-color: var(--color-background);
 }
 
-.info button {
-    color: green;
-    border: 0;
-    padding: 5px;
+button {
+    font-family: LibreBask, Georgia, "Liberation Serif", serif;
+    cursor: pointer;
 }
 
-.error button {
-    color: red;
-    border: 0;
-    padding: 5px;
+.page {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .notif {
+        background: gainsboro;
+        border: var(--border_gray);
+        position: absolute;
+        right: 5px;
+        top: 5px;
+        min-width: 25%;
+        max-width: 33%;
+        min-height: 15%;
+        max-height: 33%;
+        display: flex;
+
+        button {
+            background-color: transparent;
+            width: 100%;
+            border: 0;
+            padding: 5px;
+        }
+    }
+
+    .success {
+        border: var(--border_green);
+        background-color: palegreen;
+    }
+
+    .error {
+        border: var(--border_red);
+        background-color: peachpuff;
+    }
+
+    >hr {
+        background-color: maroon;
+        border: var(--border_red);
+        border-radius: 30%;
+    }
+
+    .page_header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        h1 {
+            font-size: x-large;
+            font-weight: normal;
+        }
+    }
 }

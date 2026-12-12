@@ -33,6 +33,10 @@
         return buildings.filter((b) => b.grupo === group);
     }
 
+    function cleanInfo() {
+        error = "";
+    }
+
     onMount(async () => {
         try {
             loading = true;
@@ -50,50 +54,61 @@
     });
 </script>
 
-<h1>Building tables</h1>
-<div>Values when building is enabled</div>
-<br />
-{#if error}
-    <p style="color: red">{error}</p>
-{/if}
-
-{#if loading}
-    <div>Loading...</div>
-{:else}
-    <div>Select a group to load its buildings (total: {groups.length})</div>
-    <select bind:value={selectedGroup}>
-        <option value={{ grupo: "all" }}>All</option>
-        {#each groups as option}
-            <option value={option}>{option.grupo}</option>
-        {/each}
-    </select>
-    <button
-        onclick={buildingModifierService.fillParametersLocalization}
-    >
-    funnier button
-    </button>
-    <button
-        onclick={() => console.log(buildings.find((b) => b.name == "castle"))}
-    >
-        funny button (debug)
-    </button>
-    <hr />
-    {#if selectedGroup}
-        {#if selectedGroup.grupo == "all"}
-            {#each groups as g}
-                <h2>{g.grupo.replaceAll("_", " ")}</h2>
-                {#each getBuildingsByGroup(g.grupo) as building}
-                    {@render buildTable(building)}
-                {/each}
-            {/each}
-        {:else}
-            <h2>{selectedGroup.grupo.replaceAll("_", " ")}</h2>
-            {#each group as building}
-                {@render buildTable(building)}
-            {/each}
-        {/if}
+<div class="page">
+    {#if error.length > 0}
+        <div class="notif error">
+            <button onclick={cleanInfo}>{error}</button>
+        </div>
     {/if}
-{/if}
+    <div class="page_header">
+        <h1>Building tables</h1>
+    </div>
+    <hr />
+    <div class="page_content">
+        <div>Values when building is enabled</div>
+        {#if loading}
+            <div>Loading...</div>
+        {:else}
+            <div>
+                Select a group to load its buildings (total: {groups.length})
+            </div>
+            <select bind:value={selectedGroup}>
+                <option value={{ grupo: "all" }}>All</option>
+                {#each groups as option}
+                    <option value={option}>{option.grupo}</option>
+                {/each}
+            </select>
+            <button
+                onclick={buildingModifierService.fillParametersLocalization}
+            >
+                funnier button
+            </button>
+            <button
+                onclick={() =>
+                    console.log(buildings.find((b) => b.name == "castle"))}
+            >
+                funny button (debug)
+            </button>
+            <hr />
+            {#if selectedGroup}
+                {#if selectedGroup.grupo == "all"}
+                    {#each groups as g}
+                        <h2>{g.grupo.replaceAll("_", " ")}</h2>
+                        {#each getBuildingsByGroup(g.grupo) as building}
+                            {@render buildTable(building)}
+                        {/each}
+                    {/each}
+                {:else}
+                    <h2>{selectedGroup.grupo.replaceAll("_", " ")}</h2>
+                    {#each group as building}
+                        {@render buildTable(building)}
+                    {/each}
+                {/if}
+            {/if}
+        {/if}
+    </div>
+</div>
+<br />
 
 {#snippet buildTable(building: Building)}
     <table>

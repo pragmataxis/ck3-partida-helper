@@ -27,7 +27,7 @@
 
     let store: Store;
     let info = $state("");
-    let loading = $state(false);
+    let infoStatus = $state("");
 
     // Full lists
     let holdingsList = $state<Holding[]>([]);
@@ -53,6 +53,7 @@
                 })
             ) {
                 info = `${selectedInputHolding.translated_key}: ${nameInputHolding} already exists`;
+                infoStatus = "error";
             } else {
                 // todo simplificar
                 selected.push({
@@ -87,6 +88,7 @@
             }
         } else {
             info = "Select a holding and enter a name";
+            infoStatus = "error";
         }
     }
     function removeHolding(i: number) {
@@ -109,6 +111,7 @@
                 )
             ) {
                 info = `${selectedInputDistrict.translated_key} already added`;
+                infoStatus = "error";
             } else {
                 activeHolding?.districts.push({
                     tipo: selectedInputDistrict.tipo,
@@ -130,6 +133,7 @@
             }
         } else {
             info = "Select a district";
+            infoStatus = "error";
         }
     }
     function removeDistrict(i: number) {
@@ -150,12 +154,14 @@
                 )
             ) {
                 info = `${selectedInputBuilding.name} already added`;
+                infoStatus = "error";
             } else {
                 let building = { ...selectedInputBuilding };
                 activeDistrict?.buildings.push(building);
             }
         } else {
             info = "Select a building";
+            infoStatus = "error";
         }
     }
     function removeBuilding(i: number) {
@@ -174,7 +180,7 @@
         // Sólo los distritos permitidos por el holding - el primary no cuenta porque ya lo tiene insertado
         holdingsList
             .find((h) => h.key === activeHolding?.key)
-            ?.districts// Sólo distritos que no se hayan seleccionado ya.
+            ?.districts // Sólo distritos que no se hayan seleccionado ya.
             .filter((d) =>
                 activeHolding?.districts.find((ahd) => ahd.key === d.key),
             )
@@ -243,17 +249,22 @@
             await store.set("holdings", selected);
             await store.save();
             info = "Guardado con éxito.";
+            infoStatus = "success";
         } catch (e) {
             info = String(e);
+            infoStatus = "error";
         }
     }
 
     function cleanInfo() {
         info = "";
+
+        infoStatus = "";
     }
     onMount(async () => {
         try {
-            loading = true;
+            info = "Loading...";
+            infoStatus = "";
 
             store = await load("store.json", { autoSave: false });
             selected = (await store.get<Holding[]>("holdings")) ?? [];
@@ -292,196 +303,207 @@
                     (hd) => districtsList.find((d) => d.key === hd.key) ?? hd,
                 );
             });
+
+            info = "Finished loading!"
+            infoStatus = "success"
         } catch (e) {
             info = String(e);
+            infoStatus = "error";
         } finally {
             if (selected.length > 0) {
                 loadHolding(selected[0]);
             }
-            loading = false;
         }
     });
 </script>
 
-<div class="db_header">
-    <h1>District-Buildings Planner</h1>
-    {#if loading}
-        <button class="info" onclick={cleanInfo}>Loading...</button>
-    {:else if info}
-        <button class="info" onclick={cleanInfo}>{info}</button>
+<div class="page">
+    {#if info.length > 0}
+        <div class="notif {infoStatus}">
+            <button onclick={cleanInfo}>{info}</button>
+        </div>
     {/if}
-</div>
-<div class="db_container">
-    <div class="db_side">
-        <div class="db_holdings">
-            <h2>
-                Holdings
-                <button onclick={saveHoldings}>Save</button>
-            </h2>
-            <div class="selection_list">
-                {#each selected as holding, i}
-                    <div class="selection_element">
-                        <div>
-                            {holding.name}
-                            <span class="span_name">
-                                ({holding.translated_key})
-                            </span>
-                        </div>
-                        <div class="sd_actions">
-                            <button onclick={() => loadHolding(holding)}>
-                                Load
-                            </button>
-                            <button onclick={() => removeHolding(i)}>X</button>
-                        </div>
-                    </div>
-                {/each}
-            </div>
-            <div class="db_add">
-                <select
-                    name="selectedHolding"
-                    id="selectedHolding"
-                    bind:value={selectedInputHolding}
-                >
-                    {#each holdingsList as h}
-                        <option value={h}>
-                            {h.translated_key}
-                        </option>
-                    {/each}
-                </select>
-                <input
-                    type="text"
-                    bind:value={nameInputHolding}
-                    placeholder="Holding name"
-                />
-                <button onclick={addHolding}>Add</button>
-            </div>
-        </div>
-        <div class="db_districts">
-            <h2>Districts</h2>
-            <div class="selection_list">
-                <div class="selection_element">
-                    {#if activeHolding?.primary_district}
-                        <div>
-                            {activeHolding?.primary_district?.translated_key}
-                        </div>
-                        <div class="sd_actions">
-                            <button
-                                onclick={() =>
-                                    loadDistrict(
-                                        activeHolding?.primary_district ??
-                                            undefined,
-                                    )}
-                            >
-                                Load
-                            </button>
-                            <button disabled>X</button>
-                        </div>
-                    {:else}
-                        <div>Load a holding</div>
-                    {/if}
-                </div>
-                <hr />
-                {#each activeHolding?.districts as district, i}
-                    <div class="selection_element">
-                        <div>{district.translated_key}</div>
-                        <div class="sd_actions">
-                            <button onclick={() => loadDistrict(district)}>
-                                Load
-                            </button>
-                            <button onclick={() => removeDistrict(i)}>X</button>
-                        </div>
-                    </div>
-                {/each}
-            </div>
-            <div class="db_add">
-                <select
-                    name="selectedDistrict"
-                    id="selectedDistrict"
-                    bind:value={selectedInputDistrict}
-                >
-                    {#each getGroupedRegularDistrictsList() as dt}
-                        <optgroup label={dt.group}>
-                            {#each dt.districts as d}
-                                <option value={d}>
-                                    {d.translated_key}
-                                </option>
-                            {/each}
-                        </optgroup>
-                    {/each}
-                    {#each getNonRegularDistricts() as dt}
-                        <optgroup label={dt.group}>
-                            {#each dt.districts as d}
-                                <option value={d}>
-                                    {d.translated_key}
-                                </option>
-                            {/each}
-                        </optgroup>
-                    {/each}
-                </select>
-                <button onclick={addDistrict}>Add</button>
-            </div>
-        </div>
-        <div class="db_buildings">
-            <h2>Buildings</h2>
-            <div class="selection_list">
-                <div class="selection_element">
-                    {#if activeDistrict?.primary_building}
-                        <div>
-                            {activeDistrict?.primary_building.levels
-                                .map((l) => l.translated_name)
-                                .join(" → ")}
-                        </div>
-                    {:else}
-                        <div>Load a district</div>
-                    {/if}
-                </div>
-                <hr />
-                {#each activeDistrict?.buildings as building, i}
-                    <div class="selection_element">
-                        <div>
-                            {building.levels
-                                .map((l) => l.translated_name)
-                                .join(" → ")}
-                        </div>
-                    </div>
-                {/each}
-            </div>
-            <div class="db_add">
-                <select name="selectedBuilding" id="selectedBuilding">
-                    <option value="" selected></option>
-                    {#each getSelectableBuildings() as b}
-                        <option value={b}>
-                            {b.levels[0].translated_name}
-                        </option>
-                    {/each}
-                </select>
-                <!-- Og era de prueba -->
-            </div>
-        </div>
+    <div class="page_header">
+        <h1>District-Buildings Planner</h1>
     </div>
-    <div class="db_main">
-        <div>
-            {#if activeHolding}
+    <hr />
+    <div class="page_content">
+        <div class="db_side">
+            <div class="db_holdings">
                 <h2>
-                    {activeHolding.name}<span class="span_name">
-                        ({activeHolding.translated_key})
-                    </span>
+                    Holdings
+                    <button onclick={saveHoldings}>Save</button>
                 </h2>
-                {#if activeDistrict}
-                    <h3>{activeDistrict.translated_key}</h3>
+                <div class="selection_list">
+                    {#each selected as holding, i}
+                        <div class="selection_element">
+                            <div>
+                                {holding.name}
+                                <span class="span_name">
+                                    ({holding.translated_key})
+                                </span>
+                            </div>
+                            <div class="sd_actions">
+                                <button onclick={() => loadHolding(holding)}>
+                                    Load
+                                </button>
+                                <button onclick={() => removeHolding(i)}>
+                                    X
+                                </button>
+                            </div>
+                        </div>
+                    {/each}
+                </div>
+                <div class="db_add">
+                    <select
+                        name="selectedHolding"
+                        id="selectedHolding"
+                        bind:value={selectedInputHolding}
+                    >
+                        {#each holdingsList as h}
+                            <option value={h}>
+                                {h.translated_key}
+                            </option>
+                        {/each}
+                    </select>
+                    <input
+                        type="text"
+                        bind:value={nameInputHolding}
+                        placeholder="Holding name"
+                    />
+                    <button onclick={addHolding}>Add</button>
+                </div>
+            </div>
+            <div class="db_districts">
+                <h2>Districts</h2>
+                <div class="selection_list">
+                    <div class="selection_element">
+                        {#if activeHolding?.primary_district}
+                            <div>
+                                {activeHolding?.primary_district
+                                    ?.translated_key}
+                            </div>
+                            <div class="sd_actions">
+                                <button
+                                    onclick={() =>
+                                        loadDistrict(
+                                            activeHolding?.primary_district ??
+                                                undefined,
+                                        )}
+                                >
+                                    Load
+                                </button>
+                                <button disabled>X</button>
+                            </div>
+                        {:else}
+                            <div>Load a holding</div>
+                        {/if}
+                    </div>
+                    <hr />
+                    {#each activeHolding?.districts as district, i}
+                        <div class="selection_element">
+                            <div>{district.translated_key}</div>
+                            <div class="sd_actions">
+                                <button onclick={() => loadDistrict(district)}>
+                                    Load
+                                </button>
+                                <button onclick={() => removeDistrict(i)}>
+                                    X
+                                </button>
+                            </div>
+                        </div>
+                    {/each}
+                </div>
+                <div class="db_add">
+                    <select
+                        name="selectedDistrict"
+                        id="selectedDistrict"
+                        bind:value={selectedInputDistrict}
+                    >
+                        {#each getGroupedRegularDistrictsList() as dt}
+                            <optgroup label={dt.group}>
+                                {#each dt.districts as d}
+                                    <option value={d}>
+                                        {d.translated_key}
+                                    </option>
+                                {/each}
+                            </optgroup>
+                        {/each}
+                        {#each getNonRegularDistricts() as dt}
+                            <optgroup label={dt.group}>
+                                {#each dt.districts as d}
+                                    <option value={d}>
+                                        {d.translated_key}
+                                    </option>
+                                {/each}
+                            </optgroup>
+                        {/each}
+                    </select>
+                    <button onclick={addDistrict}>Add</button>
+                </div>
+            </div>
+            <div class="db_buildings">
+                <h2>Buildings</h2>
+                <div class="selection_list">
+                    <div class="selection_element">
+                        {#if activeDistrict?.primary_building}
+                            <div>
+                                {activeDistrict?.primary_building.levels
+                                    .map((l) => l.translated_name)
+                                    .join(" → ")}
+                            </div>
+                        {:else}
+                            <div>Load a district</div>
+                        {/if}
+                    </div>
+                    <hr />
+                    {#each activeDistrict?.buildings as building, i}
+                        <div class="selection_element">
+                            <div>
+                                {building.levels
+                                    .map((l) => l.translated_name)
+                                    .join(" → ")}
+                            </div>
+                        </div>
+                    {/each}
+                </div>
+                <div class="db_add">
+                    <select name="selectedBuilding" id="selectedBuilding">
+                        <option value="" selected></option>
+                        {#each getSelectableBuildings() as b}
+                            <option value={b}>
+                                {b.levels[0].translated_name}
+                            </option>
+                        {/each}
+                    </select>
+                    <!-- Og era de prueba -->
+                </div>
+            </div>
+        </div>
+        <div class="db_main">
+            <div>
+                {#if activeHolding}
+                    <h2>
+                        {activeHolding.name}<span class="span_name">
+                            ({activeHolding.translated_key})
+                        </span>
+                    </h2>
+                    {#if activeDistrict}
+                        <h3>{activeDistrict.translated_key}</h3>
+                    {:else}
+                        <h3>Load a district</h3>
+                    {/if}
                 {:else}
-                    <h3>Load a district</h3>
+                    <h2>Load a holding</h2>
                 {/if}
-            {:else}
-                <h2>Load a holding</h2>
-            {/if}
-        </div>
-        <div class="db_selected">
-            {@render table("Selected", selectedBuildings)}
-        </div>
-        <hr />
-        <div class="db_options">
-            {@render table("Options", selectableBuildings)}
+            </div>
+            <div class="db_selected">
+                {@render table("Selected", selectedBuildings)}
+            </div>
+            <hr />
+            <div class="db_options">
+                {@render table("Options", selectableBuildings)}
+            </div>
         </div>
     </div>
 </div>
