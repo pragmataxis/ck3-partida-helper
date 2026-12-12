@@ -1,6 +1,6 @@
 {
   "name": "ck3-partida-helper",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Desktop program for planning Holding → District → Buildings relations for a Crusader Kings III campaign.",
   "author": "Alejandro Guerra (pragmataxis)",
   "type": "module",

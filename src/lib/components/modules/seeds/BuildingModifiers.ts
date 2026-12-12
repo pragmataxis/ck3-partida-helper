@@ -58,7 +58,6 @@ export const buildingModifierService = { fillParametersLocalization, fillBuildin
 let cacheParameterLocalization: Map<string, string> = new Map();
 async function fillParametersLocalization() {
     if (cacheParameterLocalization.size > 0) {
-        console.log(cacheParameterLocalization)
         return;
     }
     const db = await getDB();
