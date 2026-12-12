@@ -14,6 +14,7 @@
 
 - republic_great_plaza_district_buildings not showing Civic Taxes value correctly. 
 - District-Buildings Planner not filtering districts correctly on selecting a Holding.
+- Translated localization (only Spanish fully tested) - still experimental.
 
 ## [v0.1.1] - 2026-12-09
 
