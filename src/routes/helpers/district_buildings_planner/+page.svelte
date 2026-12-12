@@ -17,7 +17,14 @@
     } from "$lib/components/modules/seeds/Building";
     import { buildingUtils } from "../../../lib/components/utils/BuildingUtils";
     import { load, Store } from "@tauri-apps/plugin-store";
-    import { buildingModifierService, type ModifierGroup, type ModifierSubgroup, type ParameterModifiers, type TradeNeedModifiers, type TradeNeedRequirementsModifiers } from "$lib/components/modules/seeds/BuildingModifiers";
+    import {
+        buildingModifierService,
+        type ModifierGroup,
+        type ModifierSubgroup,
+        type ParameterModifiers,
+        type TradeNeedModifiers,
+        type TradeNeedRequirementsModifiers,
+    } from "$lib/components/modules/seeds/BuildingModifiers";
 
     // todo levels: ¿el primero o el último?
 
@@ -159,7 +166,7 @@
     }
 
     // Sólo aparecen distritos tipo "regular"
-    function getGroupedDistrictsList(): {
+    function getGroupedRegularDistrictsList(): {
         group: string;
         districts: HoldingDistrict[];
     }[] {
@@ -170,13 +177,19 @@
         // Sólo los distritos permitidos por el holding - el primary no cuenta porque ya lo tiene insertado
         holdingsList
             .find((h) => h.key === activeHolding?.key)
-            ?.districts.forEach((d) => {
-                if (!groupedDistricts.find((gd) => gd.group === d.tipo)) {
-                    groupedDistricts.push({ group: d.tipo, districts: [] });
+            ?.districts// Sólo distritos que no se hayan seleccionado ya.
+            .filter((d) =>
+                activeHolding?.districts.find((ahd) => ahd.key === d.key),
+            )
+            .forEach((d) => {
+                let groupedDistrict = groupedDistricts.find(
+                    (gd) => gd.group === d.tipo,
+                );
+                if (!groupedDistrict) {
+                    groupedDistrict = { group: d.tipo, districts: [] };
+                    groupedDistricts.push(groupedDistrict);
                 }
-                groupedDistricts
-                    .find((gd) => gd.group === d.tipo)
-                    ?.districts.push(d);
+                groupedDistrict.districts.push(d);
             });
         return groupedDistricts;
     }
@@ -199,7 +212,7 @@
         );
     }
 
-    // Aparecen todos los distritos no regulares
+    // Filtra los distritos regulares, los de holding y los que ya están usados
     function getNonRegularDistricts(): {
         group: string;
         districts: HoldingDistrict[];
@@ -209,7 +222,12 @@
             districts: HoldingDistrict[];
         }[] = [];
         districtsList
-            .filter((d) => d.tipo !== "regular")
+            .filter(
+                (d) =>
+                    d.tipo !== "regular" &&
+                    d.tipo !== "holding" &&
+                    !activeHolding?.districts.find((ahd) => ahd.key === d.key),
+            )
             .forEach((d) => {
                 let nrg = nonRegularDistricts.find(
                     (nrg) => nrg.group === d.tipo,
@@ -384,7 +402,7 @@
                     id="selectedDistrict"
                     bind:value={selectedInputDistrict}
                 >
-                    {#each getGroupedDistrictsList() as dt}
+                    {#each getGroupedRegularDistrictsList() as dt}
                         <optgroup label={dt.group}>
                             {#each dt.districts as d}
                                 <option value={d}>
