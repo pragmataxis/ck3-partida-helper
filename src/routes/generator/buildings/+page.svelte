@@ -24,6 +24,7 @@
         grupo: "00_border_forts_district_buildings",
         name: "",
         levels: [],
+        showLevel: 0
     });
     let group = $derived<Building[]>(
         getBuildingsByGroup(selectedGroup?.grupo ?? ""),

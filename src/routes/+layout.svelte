@@ -1,5 +1,6 @@
 <script lang="ts">
     import "$lib/styles/general.css";
+    import "$lib/styles/table.css";
     import { goto } from "$app/navigation";
     import { listen } from "@tauri-apps/api/event";
     import { onMount } from "svelte";

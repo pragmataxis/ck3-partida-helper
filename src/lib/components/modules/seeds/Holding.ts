@@ -3,11 +3,13 @@ import type { HoldingDistrict } from "./HoldingDistricts";
 
 export interface Holding {
   key: string,
-  primary_district: HoldingDistrict | null,
+  primary_district?: HoldingDistrict,
   districts: HoldingDistrict[],
   // front-side only
   translated_key: string,
-  name: string
+  name: string,
+  terrain?: string
+  is_coastal?: boolean
 }
 
 export const holdingService = { get };
@@ -34,7 +36,6 @@ left join _localization l on hd.holding = l.key
       holdings.push({
         key: r.holding,
         translated_key: r.translated_name ?? r.holding,
-        primary_district: null,
         districts: [],
         name: ""
       })
