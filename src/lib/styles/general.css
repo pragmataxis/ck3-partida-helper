@@ -63,7 +63,8 @@
 
 /* Globales */
 :root {
-    --color-gold: #CD853F; /* peru */
+    --color-gold: #CD853F;
+    /* peru */
     --color-gold-10: #cd863f36;
     --color-gold-light: peachpuff;
     --color-dark-red: #5c0f1a;
@@ -75,6 +76,7 @@
     --color-green-light: #3a6e41;
 
     --color-background: antiquewhite;
+    --color-background-50: #faebd744;
     --color-background-success: var(--color-green-light);
     --color-background-error: var(--color-red);
 
@@ -109,9 +111,12 @@ main {
 body {
     font-family: LibreBask, Georgia, "Liberation Serif", serif;
     background-color: var(--color-background);
+    background-image: url("../assets/background-light.png");
+    background-repeat: no-repeat;
+    background-attachment: fixed;
 }
 
-button {
+body button {
     font-family: LibreBask, Georgia, "Liberation Serif", serif;
     cursor: pointer;
 }
@@ -156,6 +161,8 @@ span[title] {
         top: 60px;
         display: flex;
         max-width: 33%;
+        border: var(--border_green);
+        background-color: var(--color-background-success);
 
         button {
             color: var(--color-text-light);
@@ -165,11 +172,6 @@ span[title] {
             border: 0;
             padding: 10px;
         }
-    }
-
-    .success {
-        border: var(--border_green);
-        background-color: var(--color-background-success);
     }
 
     .error {

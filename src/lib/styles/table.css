@@ -44,6 +44,9 @@ table {
     }
 
     tbody {
+        background-color: var(--color-background-50);
+
+
         tr:nth-child(even) {
             background: var(--color-red-25);
         }
