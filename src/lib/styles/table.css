@@ -6,11 +6,13 @@ table {
     caption {
         font-size: large;
         text-transform: capitalize;
+        font-variant: small-caps;
+        font-weight: bold;
     }
 
     th,
     td {
-        border: 1px solid var(--color-red-30);
+        border: 1px solid var(--table-border, var(--color-red-30));
     }
 
     th {
@@ -24,6 +26,9 @@ table {
 
     .td {
         max-height: 300px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
     }
 
     thead {
@@ -35,11 +40,11 @@ table {
         }
 
         tr:first-child th {
-            background: var(--color-dark-red);
+            background: var(--table-head-first, var(--color-dark-red));
         }
 
         tr:nth-child(2) th {
-            background: var(--color-red);
+            background: var(--table-head-second, var(--color-red));
         }
     }
 
@@ -48,23 +53,63 @@ table {
 
 
         tr:nth-child(even) {
-            background: var(--color-red-25);
+            background: var(--table-even-child, var(--color-red-25));
         }
 
         tr td:first-child {
             font-weight: bold;
         }
 
-        /*
-        tr:hover{
+        tr:hover {
             background-color: var(--color-gold-10);
         }
-            */
 
         hr {
             background-color: var(--color-dark-red);
             border: var(--border_red-thin);
             border-radius: 30%;
         }
+    }
+}
+
+
+
+.hiddeable {
+    button {
+        font-size: medium;
+        background-color: transparent;
+        border: 0;
+        color: var(--color-text-light);
+    }
+}
+
+.subgroup {
+    font-size: small;
+
+    h2 {
+        font-size: medium;
+        text-align: center;
+        font-style: italic;
+        font-weight: normal;
+    }
+
+    >div {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+}
+
+.tradeNeedModifiers {
+    h4 {
+        text-align: right;
+    }
+}
+
+.reqModifiers {
+    h5 {
+        font-weight: 400;
+        font-style: italic;
+        text-align: right;
     }
 }

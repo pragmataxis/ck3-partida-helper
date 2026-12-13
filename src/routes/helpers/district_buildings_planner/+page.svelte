@@ -29,6 +29,10 @@
     let info = $state("");
     let infoStatus = $state("");
 
+    // Hiddeable columns
+    let costsHidden = $state(true);
+    let constructionTimeHidden = $state(true);
+
     // Full lists
     let holdingsList = $state<Holding[]>([]);
     let districtsList = $state<HoldingDistrict[]>([]);
@@ -304,8 +308,8 @@
                 );
             });
 
-            info = "Finished loading!"
-            infoStatus = "success"
+            info = "Finished loading!";
+            infoStatus = "success";
         } catch (e) {
             info = String(e);
             infoStatus = "error";
@@ -497,6 +501,9 @@
                     <h2>Load a holding</h2>
                 {/if}
             </div>
+            <div class="db_total">
+                <!-- todo -->
+            </div>
             <div class="db_selected">
                 {@render table("Selected", selectedBuildings)}
             </div>
@@ -541,8 +548,30 @@
         <thead>
             <tr>
                 <th rowspan="2">Building (last level)</th>
-                <th rowspan="2">Cost</th>
-                <th rowspan="2">Construction time</th>
+                <th rowspan="2">
+                    <div class="hiddeable">
+                        <button onclick={() => (costsHidden = !costsHidden)}>
+                            <span>{costsHidden ? "G" : "Costs"}</span>
+                            {costsHidden ? "►" : "▼"}
+                        </button>
+                    </div>
+                </th>
+                <th rowspan="2">
+                    <div class="hiddeable">
+                        <button
+                            onclick={() =>
+                                (constructionTimeHidden =
+                                    !constructionTimeHidden)}
+                        >
+                            <span>
+                                {constructionTimeHidden
+                                    ? "T"
+                                    : "Construction time"}
+                            </span>
+                            {constructionTimeHidden ? "►" : "▼"}
+                        </button>
+                    </div>
+                </th>
                 <th colspan="6">Modifiers</th>
                 <th rowspan="2">Actions</th>
             </tr>
@@ -578,16 +607,20 @@
             </div>
         </td>
         <td>
-            <div class="td">
-                {#each level.costs as cost}<div>
-                        {buildingUtils.getBuildingCost(cost)}
-                    </div>{/each}
-            </div>
+            {#if !costsHidden}
+                <div class="td">
+                    {#each level.costs as cost}<div>
+                            {buildingUtils.getBuildingCost(cost)}
+                        </div>{/each}
+                </div>
+            {/if}
         </td>
         <td>
-            <div class="td">
-                {buildingUtils.getConstructionTime(level.construction_time)}
-            </div>
+            {#if !constructionTimeHidden}
+                <div class="td">
+                    {buildingUtils.getConstructionTime(level.construction_time)}
+                </div>
+            {/if}
         </td>
         <td>
             <div class="td">
@@ -739,3 +772,12 @@
         </div>
     {/each}
 {/snippet}
+
+<style>
+    .db_selected {
+        --table-border: var(--color-green-30);
+        --table-head-first: var(--color-green);
+        --table-head-second: var(--color-green-light);
+        --table-even-child: var(--color-green-light-25);
+    }
+</style>

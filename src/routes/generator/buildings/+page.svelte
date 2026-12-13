@@ -14,7 +14,6 @@
         type TradeNeedModifiers,
         type TradeNeedRequirementsModifiers,
     } from "$lib/components/modules/seeds/BuildingModifiers";
-    import "./page.css";
 
     let groups = $state<Building[]>([]);
     let buildings = $state<Building[]>([]);
@@ -33,6 +32,10 @@
     function getBuildingsByGroup(group: string): Building[] {
         return buildings.filter((b) => b.grupo === group);
     }
+
+    let costsHidden = $state(false);
+    let constructionTimeHidden = $state(false);
+    let requirementsHidden = $state(true);
 
     function cleanInfo() {
         error = "";
@@ -94,17 +97,21 @@
                         {#each groups as g}
                             <div class="grupo">
                                 <h2>{g.grupo.replaceAll("_", " ")}</h2>
-                                {#each getBuildingsByGroup(g.grupo) as building}
-                                    {@render buildTable(building)}
-                                {/each}
+                                <div class="grupo_tables">
+                                    {#each getBuildingsByGroup(g.grupo) as building}
+                                        {@render buildTable(building)}
+                                    {/each}
+                                </div>
                             </div>
                         {/each}
                     {:else}
                         <div class="grupo">
                             <h2>{selectedGroup.grupo.replaceAll("_", " ")}</h2>
-                            {#each group as building}
-                                {@render buildTable(building)}
-                            {/each}
+                            <div class="grupo_tables">
+                                {#each group as building}
+                                    {@render buildTable(building)}
+                                {/each}
+                            </div>
                         </div>
                     {/if}
                 {/if}
@@ -120,10 +127,44 @@
         <thead>
             <tr>
                 <th rowspan="2">Level</th>
-                <th rowspan="2">Cost</th>
-                <th rowspan="2">Construction time</th>
+                <th rowspan="2">
+                    <div class="hiddeable">
+                        <button onclick={() => (costsHidden = !costsHidden)}>
+                            <span>{costsHidden ? "G" : "Costs"}</span>
+                            {costsHidden ? "►" : "▼"}
+                        </button>
+                    </div>
+                </th>
+                <th rowspan="2">
+                    <div class="hiddeable">
+                        <button
+                            onclick={() =>
+                                (constructionTimeHidden =
+                                    !constructionTimeHidden)}
+                        >
+                            <span>
+                                {constructionTimeHidden
+                                    ? "T"
+                                    : "Construction time"}
+                            </span>
+                            {constructionTimeHidden ? "►" : "▼"}
+                        </button>
+                    </div>
+                </th>
                 <th colspan="6">Modifiers</th>
-                <th rowspan="2">Requirements</th>
+                <th rowspan="2">
+                    <div class="hiddeable">
+                        <button
+                            onclick={() =>
+                                (requirementsHidden = !requirementsHidden)}
+                        >
+                            <span>
+                                {requirementsHidden ? "R" : "Requirements"}
+                            </span>
+                            {requirementsHidden ? "►" : "▼"}
+                        </button>
+                    </div>
+                </th>
             </tr>
             <tr>
                 <th>General</th>
@@ -157,16 +198,20 @@
             </div>
         </td>
         <td>
-            <div class="td">
-                {#each level.costs as cost}<div>
-                        {buildingUtils.getBuildingCost(cost)}
-                    </div>{/each}
-            </div>
+            {#if !costsHidden}
+                <div class="td">
+                    {#each level.costs as cost}<div>
+                            {buildingUtils.getBuildingCost(cost)}
+                        </div>{/each}
+                </div>
+            {/if}
         </td>
         <td>
-            <div class="td">
-                {buildingUtils.getConstructionTime(level.construction_time)}
-            </div>
+            {#if !constructionTimeHidden}
+                <div class="td">
+                    {buildingUtils.getConstructionTime(level.construction_time)}
+                </div>
+            {/if}
         </td>
         <td>
             <div class="td">
@@ -308,3 +353,27 @@
         </div>
     {/each}
 {/snippet}
+
+<style>
+    .page_content {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+
+        select {
+            padding: 5px 10px;
+        }
+
+        .tables {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+
+            .grupo_tables {
+                display: flex;
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    }
+</style>
