@@ -7,10 +7,17 @@
         <img src={icon} alt="icon" />
     </div>
     <div class="right">
-        <h1>Home</h1>
-        <div>
+        <h1>CK3 <span title="A single game run.">Partida</span> Planner</h1>
+        <div class="versions">
             <div>v0.2.0</div>
             <div>Supported game version: 1.21</div>
+        </div>
+        <div class="description">
+            <a href="settings">Configure your settings</a>
+            and start <a href="generator/buildings">browsing the tables</a> or
+            <a href="helpers/district_buildings_planner">
+                planning your holdings' buildings
+            </a>.
         </div>
     </div>
 </div>
@@ -20,7 +27,7 @@
         height: 75%;
         display: grid;
         align-items: center;
-        grid-template-columns: 50% 50%;
+        grid-template-columns: 45% 55%;
 
         .left {
             text-align: end;
@@ -33,7 +40,16 @@
         .right {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 15px;
+
+            h1{
+                font-size: xxx-large;
+            }
+
+            .description {
+                max-width: 500px;
+                font-size: large;
+            }
         }
     }
 </style>

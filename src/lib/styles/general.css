@@ -1,16 +1,16 @@
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Regular.ttf);
-    font-weight: normal;
     /* 400 */
+    font-weight: normal;
     font-style: normal;
 }
 
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Bold.ttf);
-    font-weight: bold;
     /* 700 */
+    font-weight: bold;
     font-style: normal;
 }
 
@@ -24,7 +24,7 @@
 @font-face {
     font-family: LibreBask;
     src: url(fonts/Libre_Baskerville/static/LibreBaskerville-BoldItalic.ttf);
-    font-weight: normal;
+    font-weight: bold;
     font-style: italic;
 }
 
@@ -63,10 +63,28 @@
 
 /* Globales */
 :root {
+    --color-gold: #CD853F; /* peru */
+    --color-gold-10: #cd863f36;
+    --color-gold-light: peachpuff;
+    --color-dark-red: #5c0f1a;
+    --color-red: #8b2231;
+    --color-red-30: #8b223257;
+    --color-red-25: #8b22323f;
+    --color-purple: purple;
+    --color-green: #203f25;
+    --color-green-light: #3a6e41;
+
     --color-background: antiquewhite;
-    --border_red: medium outset maroon;
-    --border_green: medium outset darkgreen;
-    --border_gray: medium outset black;
+    --color-background-success: var(--color-green-light);
+    --color-background-error: var(--color-red);
+
+    --border_red: medium outset var(--color-dark-red);
+    --border_red-thin: thin outset var(--color-dark-red);
+    --border_green: medium outset var(--color-green);
+
+    --color-text-normal: #1B110F;
+    --color-text-light: linen;
+
 
     .dark_theme {
         /* todo */
@@ -85,6 +103,7 @@ body,
 .container,
 main {
     height: 100%;
+    color: var(--color-text-normal);
 }
 
 body {
@@ -97,6 +116,34 @@ button {
     cursor: pointer;
 }
 
+a {
+    text-decoration: none;
+    font-style: italic;
+    font-weight: bold;
+}
+
+a:link {
+    color: var(--color-red);
+}
+
+a:visited {
+    color: var(--color-red);
+}
+
+a:hover {
+    color: navy;
+}
+
+a:active {
+    color: gray;
+}
+
+span[title] {
+    border-bottom: 2px dotted var(--color-purple);
+    font-style: italic;
+    color: var(--color-purple);
+}
+
 .page {
     padding: 10px;
     display: flex;
@@ -104,37 +151,34 @@ button {
     gap: 10px;
 
     .notif {
-        background: gainsboro;
-        border: var(--border_gray);
         position: absolute;
-        right: 5px;
-        top: 5px;
-        min-width: 25%;
-        max-width: 33%;
-        min-height: 15%;
-        max-height: 33%;
+        right: 10px;
+        top: 60px;
         display: flex;
+        max-width: 33%;
 
         button {
+            color: var(--color-text-light);
+            font-size: large;
             background-color: transparent;
             width: 100%;
             border: 0;
-            padding: 5px;
+            padding: 10px;
         }
     }
 
     .success {
         border: var(--border_green);
-        background-color: palegreen;
+        background-color: var(--color-background-success);
     }
 
     .error {
         border: var(--border_red);
-        background-color: peachpuff;
+        background-color: var(--color-background-error);
     }
 
     >hr {
-        background-color: maroon;
+        background-color: var(--color-dark-red);
         border: var(--border_red);
         border-radius: 30%;
     }
@@ -147,6 +191,7 @@ button {
         h1 {
             font-size: x-large;
             font-weight: normal;
+            /*text-shadow: 3px 3px 1px var(--color-gold-25);*/
         }
     }
 }

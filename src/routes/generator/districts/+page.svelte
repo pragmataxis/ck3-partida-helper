@@ -49,24 +49,27 @@
         {#if loading}
             <div>Loading...</div>
         {:else}
-            <h2>District buildings</h2>
-            <div>
-                Select a tipo to load its districts (total: {districtTipos?.length})
-            </div>
-            <select bind:value={selectedDistrictTipo}>
-                <option value={""}>All</option>
-                {#each districtTipos as option}
-                    <option value={option.tipo}>{option.tipo}</option>
-                {/each}
-            </select>
+            <div class="filters">
+                <label for="selection">
+                    Select a tipo to load its districts (total: {districtTipos?.length})
+                </label>
 
-            {#if selectedDistrictTipo}
-                {@render districtTable(selectedDistricts)}
-            {:else}
-                {#each districtTipos as districtTipo}
-                    {@render districtTable(districtTipo)}
-                {/each}
-            {/if}
+                <select id="selection" bind:value={selectedDistrictTipo}>
+                    <option value={""}>All</option>
+                    {#each districtTipos as option}
+                        <option value={option.tipo}>{option.tipo}</option>
+                    {/each}
+                </select>
+            </div>
+            <div class="tables">
+                {#if selectedDistrictTipo}
+                    {@render districtTable(selectedDistricts)}
+                {:else}
+                    {#each districtTipos as districtTipo}
+                        {@render districtTable(districtTipo)}
+                    {/each}
+                {/if}
+            </div>
         {/if}
     </div>
 </div>

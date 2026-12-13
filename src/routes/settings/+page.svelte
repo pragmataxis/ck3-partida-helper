@@ -160,6 +160,7 @@
             border-radius: 0;
             width: 50%;
             font-family: monospace;
+            padding: 5px 10px;
         }
         button {
             border-radius: 0;

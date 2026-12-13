@@ -14,6 +14,7 @@
         type TradeNeedModifiers,
         type TradeNeedRequirementsModifiers,
     } from "$lib/components/modules/seeds/BuildingModifiers";
+    import "./page.css";
 
     let groups = $state<Building[]>([]);
     let buildings = $state<Building[]>([]);
@@ -65,46 +66,49 @@
     </div>
     <hr />
     <div class="page_content">
-        <div>Values when building is enabled</div>
         {#if loading}
             <div>Loading...</div>
         {:else}
-            <div>
-                Select a group to load its buildings (total: {groups.length})
+            <div class="filters">
+                <div>Values when building is enabled.</div>
+                <label for="selection">
+                    Select a group to load its buildings (total: {groups.length})
+                </label>
+                <select id="selection" bind:value={selectedGroup}>
+                    <option value={{ grupo: "all" }}>All</option>
+                    {#each groups as option}
+                        <option value={option}>{option.grupo}</option>
+                    {/each}
+                </select>
+                <button
+                    style="display: none;"
+                    onclick={() =>
+                        console.log(buildings.find((b) => b.name == "castle"))}
+                >
+                    funny button (debug)
+                </button>
             </div>
-            <select bind:value={selectedGroup}>
-                <option value={{ grupo: "all" }}>All</option>
-                {#each groups as option}
-                    <option value={option}>{option.grupo}</option>
-                {/each}
-            </select>
-            <button
-                onclick={buildingModifierService.fillParametersLocalization}
-            >
-                funnier button
-            </button>
-            <button
-                onclick={() =>
-                    console.log(buildings.find((b) => b.name == "castle"))}
-            >
-                funny button (debug)
-            </button>
-            <hr />
-            {#if selectedGroup}
-                {#if selectedGroup.grupo == "all"}
-                    {#each groups as g}
-                        <h2>{g.grupo.replaceAll("_", " ")}</h2>
-                        {#each getBuildingsByGroup(g.grupo) as building}
-                            {@render buildTable(building)}
+            <div class="tables">
+                {#if selectedGroup}
+                    {#if selectedGroup.grupo == "all"}
+                        {#each groups as g}
+                            <div class="grupo">
+                                <h2>{g.grupo.replaceAll("_", " ")}</h2>
+                                {#each getBuildingsByGroup(g.grupo) as building}
+                                    {@render buildTable(building)}
+                                {/each}
+                            </div>
                         {/each}
-                    {/each}
-                {:else}
-                    <h2>{selectedGroup.grupo.replaceAll("_", " ")}</h2>
-                    {#each group as building}
-                        {@render buildTable(building)}
-                    {/each}
+                    {:else}
+                        <div class="grupo">
+                            <h2>{selectedGroup.grupo.replaceAll("_", " ")}</h2>
+                            {#each group as building}
+                                {@render buildTable(building)}
+                            {/each}
+                        </div>
+                    {/if}
                 {/if}
-            {/if}
+            </div>
         {/if}
     </div>
 </div>
