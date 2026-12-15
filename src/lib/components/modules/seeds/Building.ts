@@ -4,7 +4,9 @@ import type { ModifierGroup } from "./BuildingModifiers";
 export interface Building {
   grupo: string, // filename
   name: string,
-  levels: BuildingLevel[]
+  levels: BuildingLevel[],
+  // front only
+  showLevel: number
 }
 
 export interface BuildingLevel {
@@ -108,7 +110,8 @@ LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.na
       buildings.push({
         grupo: rb.grupo,
         name: rb.building,
-        levels: [level]
+        levels: [level],
+        showLevel: 0
       });
     }
   });

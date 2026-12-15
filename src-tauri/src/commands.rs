@@ -40,17 +40,8 @@ pub fn check_game_path(game_path: &str) -> bool {
 pub struct Seedings {
     localization: bool,
     script_values: bool,
-    terrains: bool,
-    tenet_parameters: bool,
-    doctrine_parameters: bool,
-    tradition_parameters: bool,
-    pillar_parameters: bool,
-    innovation_parameters: bool,
-    government_flags: bool,
-    dynasty_perks: bool,
-    holdings: bool,
-    districts: bool,
-    buildings: bool,
+    parameters: bool,
+    holdings_districts_buildings: bool
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -78,6 +69,7 @@ impl Serialize for AppError {
  */
 #[tauri::command]
 pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppError> {
+    dbg!("seeding...");
     let Ok(store) = app.store("store.json") else {
         return Err(AppError::Other("Error al recuperar el store".to_string()));
     };
@@ -101,47 +93,29 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         .connect(&db_path.to_str().unwrap())
         .await?;
 
-    if seedings.localization {
-        LocalizationSeeder::seed(&language, &pool, &game_path).await?;
-    }
     if seedings.script_values {
         ScriptValueSeeder::seed(&pool, &game_path).await?;
     }
 
-    if seedings.terrains {
+    if seedings.parameters {
         TerrainSeeder::seed(&pool, &game_path).await?;
-    }
-
-    if seedings.tenet_parameters {
         TenetParameterSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.doctrine_parameters {
         DoctrineParameterSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.tradition_parameters {
         TraditionParameterSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.pillar_parameters {
         PillarParameterSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.innovation_parameters {
         InnovationParameterSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.government_flags {
         GovernmentFlagsSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.dynasty_perks {
         DynastyPerksSeeder::seed(&pool, &game_path).await?;
     }
 
-    if seedings.holdings {
+    if seedings.holdings_districts_buildings {
         HoldingSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.districts {
         DistrictSeeder::seed(&pool, &game_path).await?;
-    }
-    if seedings.buildings {
         BuildingSeeder::seed(&pool, &game_path).await?;
+    }
+    
+    if seedings.localization {
+        LocalizationSeeder::seed(&language, &pool, &game_path).await?;
     }
 
     println!("Seeding finalizado con éxito");

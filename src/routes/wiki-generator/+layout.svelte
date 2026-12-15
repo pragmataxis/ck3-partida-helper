@@ -1,6 +1,4 @@
-<script lang="ts">
-    import "$lib/styles/table.css";
-    
+<script lang="ts">    
     let { children } = $props();
 </script>
 

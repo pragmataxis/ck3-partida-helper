@@ -5,28 +5,19 @@
     import { onMount } from "svelte";
 
     let info = $state("");
-    let error = $state("");
+    let infoStatus = $state("");
 
     let store: Store;
     let gamePath = $state<string>("");
     let language = $state<string>("");
 
     let seedings = $state({
-        localization: false,
         script_values: false,
-        terrains: false,
-        tenet_parameters: false,
-        doctrine_parameters: false,
-        tradition_parameters: false,
-        pillar_parameters: false,
-        innovation_parameters: false,
-        government_flags: false,
-        dynasty_perks: false,
-        holdings: false,
-        districts: false,
-        buildings: false,
+        parameters: false, // terrains, tenet, doctrine, tradition, pillar, innovation, goverment flags and dynasty perks
+        holdings_districts_buildings: false,
+        localization: false,
     });
-    const seeds = Object.keys(seedings) as (keyof typeof seedings)[];
+    const seeds = $derived(Object.keys(seedings) as (keyof typeof seedings)[]);
 
     async function saveGamePath() {
         gamePath = gamePath ?? "";
@@ -39,11 +30,13 @@
                 await store.set("game-path", gamePath.trim());
                 await store.save();
                 info = "Guardado con éxito";
+                infoStatus = "success";
             } else {
                 throw "Path incorrecto: " + gamePath;
             }
         } catch (e) {
-            error = String(e);
+            info = String(e);
+            infoStatus = "error";
         }
     }
 
@@ -54,8 +47,10 @@
             await store.save();
             info =
                 "Guardado con éxito. Seeding of localization required after updating language.";
+            infoStatus = "success";
         } catch (e) {
-            error = String(e);
+            info = String(e);
+            infoStatus = "error";
         }
     }
 
@@ -63,19 +58,10 @@
     async function seedAll() {
         // first all but buildings
         seedings = {
-            localization: true,
             script_values: true,
-            terrains: true,
-            tenet_parameters: true,
-            doctrine_parameters: true,
-            tradition_parameters: true,
-            pillar_parameters: true,
-            innovation_parameters: true,
-            government_flags: true,
-            dynasty_perks: true,
-            buildings: true,
-            holdings: true,
-            districts: true,
+            parameters: true,
+            holdings_districts_buildings: true,
+            localization: true,
         };
         doSeeding();
     }
@@ -83,23 +69,21 @@
     async function doSeeding() {
         try {
             info = "Seeding...";
+            infoStatus = "";
             await invoke("do_seeding", {
                 seedings: seedings,
             });
+            infoStatus = "success";
+            info = "Seeded con éxito";
         } catch (e) {
-            error = String(e);
-        } finally {
-            if (!error) {
-                info = "Seeded con éxito";
-            } else {
-                info = "";
-            }
+            info = String(e);
+            infoStatus = "error";
         }
     }
 
     function cleanInfo(event: Event) {
         info = "";
-        error = "";
+        infoStatus = "";
     }
 
     onMount(async () => {
@@ -111,42 +95,82 @@
     });
 </script>
 
-<h1>Settings</h1>
-{#if info}
-    <p class="info"><button onclick={cleanInfo}>{info}</button></p>
-{/if}
-{#if error}
-    <p class="error"><button onclick={cleanInfo}>{error}</button></p>
-{/if}
-<form onsubmit={saveGamePath}>
-    <h2><label for="game-path">Game Path</label></h2>
-    <div>Like: "C:\Program Files\Steam\steamapps\common\Crusader Kings III" or "/home/alex/.local/share/Steam/steamapps/common/Crusader Kings III/"</div>
-    <input id="game-path" type="text" bind:value={gamePath} />
-    <button type="submit">Save</button>
-</form>
-<form onsubmit={saveLanguage}>
-    <h2><label for="language">Language (experimental)</label></h2>
-    <input id="language" type="text" bind:value={language} />
-    <button type="submit">Save</button>
-</form>
-
-<h2>Seeding</h2>
-<form onsubmit={doSeeding}>
-    {#each seeds as s}
-        <div>
-            <input type="checkbox" name={s} id={s} bind:checked={seedings[s]} />
-            <label for={s}>{s}</label>
+<div class="page">
+    {#if info.length > 0}
+        <div class="notif {infoStatus}">
+            <button onclick={cleanInfo}>{info}</button>
         </div>
-    {/each}
+    {/if}
+    <div class="page_header">
+        <h1>Settings</h1>
+    </div>
+    <hr />
+    <div class="page_content">
+        <form onsubmit={saveGamePath}>
+            <h2><label for="game-path">Game Path</label></h2>
+            <div>
+                Like: <code>
+                    "C:\Program Files\Steam\steamapps\common\Crusader Kings III"
+                </code>
+                or
+                <code>
+                    "/home/alex/.local/share/Steam/steamapps/common/Crusader
+                    Kings III/"
+                </code>
+            </div>
+            <div class="input">
+                <input id="game-path" type="text" bind:value={gamePath} />
+                <button type="submit">Save</button>
+            </div>
+        </form>
+        <form onsubmit={saveLanguage}>
+            <h2><label for="language">Language (experimental)</label></h2>
+            <div class="input">
+                <input id="language" type="text" bind:value={language} />
+                <button type="submit">Save</button>
+            </div>
+        </form>
 
-    <button type="submit">Seed selected!</button>
-</form>
-<button onclick={seedAll}>Seed all!</button>
+        <form onsubmit={doSeeding}>
+            <h2>Seeding</h2>
+            {#each seeds as s}
+                <div>
+                    <input
+                        type="checkbox"
+                        name={s}
+                        id={s}
+                        bind:checked={seedings[s]}
+                    />
+                    <label for={s}>{s}</label>
+                </div>
+            {/each}
+
+            <button type="submit">Seed selected!</button>
+            <button type="button" onclick={seedAll}>Seed all!</button>
+            <!--type necesario o hace submit y lanza dos veces el seeding-->
+        </form>
+    </div>
+</div>
 
 <style>
-    input[type="text"] {
-        font-family: monospace;
-        width: 100%;
-        max-width: 500px;
+    .input {
+        display: flex;
+
+        input {
+            border-radius: 0;
+            width: 50%;
+            font-family: monospace;
+            padding: 5px 10px;
+        }
+        button {
+            border-radius: 0;
+            padding: 1px 3px;
+        }
+    }
+
+    .page_content {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
     }
 </style>

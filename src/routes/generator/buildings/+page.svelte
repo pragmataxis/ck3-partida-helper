@@ -24,6 +24,7 @@
         grupo: "00_border_forts_district_buildings",
         name: "",
         levels: [],
+        showLevel: 0
     });
     let group = $derived<Building[]>(
         getBuildingsByGroup(selectedGroup?.grupo ?? ""),
@@ -31,6 +32,14 @@
 
     function getBuildingsByGroup(group: string): Building[] {
         return buildings.filter((b) => b.grupo === group);
+    }
+
+    let costsHidden = $state(false);
+    let constructionTimeHidden = $state(false);
+    let requirementsHidden = $state(true);
+
+    function cleanInfo() {
+        error = "";
     }
 
     onMount(async () => {
@@ -50,50 +59,68 @@
     });
 </script>
 
-<h1>Building tables</h1>
-<div>Values when building is enabled</div>
-<br />
-{#if error}
-    <p style="color: red">{error}</p>
-{/if}
-
-{#if loading}
-    <div>Loading...</div>
-{:else}
-    <div>Select a group to load its buildings (total: {groups.length})</div>
-    <select bind:value={selectedGroup}>
-        <option value={{ grupo: "all" }}>All</option>
-        {#each groups as option}
-            <option value={option}>{option.grupo}</option>
-        {/each}
-    </select>
-    <button
-        onclick={buildingModifierService.fillParametersLocalization}
-    >
-    funnier button
-    </button>
-    <button
-        onclick={() => console.log(buildings.find((b) => b.name == "castle"))}
-    >
-        funny button (debug)
-    </button>
-    <hr />
-    {#if selectedGroup}
-        {#if selectedGroup.grupo == "all"}
-            {#each groups as g}
-                <h2>{g.grupo.replaceAll("_", " ")}</h2>
-                {#each getBuildingsByGroup(g.grupo) as building}
-                    {@render buildTable(building)}
-                {/each}
-            {/each}
-        {:else}
-            <h2>{selectedGroup.grupo.replaceAll("_", " ")}</h2>
-            {#each group as building}
-                {@render buildTable(building)}
-            {/each}
-        {/if}
+<div class="page">
+    {#if error.length > 0}
+        <div class="notif error">
+            <button onclick={cleanInfo}>{error}</button>
+        </div>
     {/if}
-{/if}
+    <div class="page_header">
+        <h1>Building tables</h1>
+    </div>
+    <hr />
+    <div class="page_content">
+        {#if loading}
+            <div>Loading...</div>
+        {:else}
+            <div class="filters">
+                <div>Values when building is enabled.</div>
+                <label for="selection">
+                    Select a group to load its buildings (total: {groups.length})
+                </label>
+                <select id="selection" bind:value={selectedGroup}>
+                    <option value={{ grupo: "all" }}>All</option>
+                    {#each groups as option}
+                        <option value={option}>{option.grupo}</option>
+                    {/each}
+                </select>
+                <button
+                    style="display: none;"
+                    onclick={() =>
+                        console.log(buildings.find((b) => b.name == "castle"))}
+                >
+                    funny button (debug)
+                </button>
+            </div>
+            <div class="tables">
+                {#if selectedGroup}
+                    {#if selectedGroup.grupo == "all"}
+                        {#each groups as g}
+                            <div class="grupo">
+                                <h2>{g.grupo.replaceAll("_", " ")}</h2>
+                                <div class="grupo_tables">
+                                    {#each getBuildingsByGroup(g.grupo) as building}
+                                        {@render buildTable(building)}
+                                    {/each}
+                                </div>
+                            </div>
+                        {/each}
+                    {:else}
+                        <div class="grupo">
+                            <h2>{selectedGroup.grupo.replaceAll("_", " ")}</h2>
+                            <div class="grupo_tables">
+                                {#each group as building}
+                                    {@render buildTable(building)}
+                                {/each}
+                            </div>
+                        </div>
+                    {/if}
+                {/if}
+            </div>
+        {/if}
+    </div>
+</div>
+<br />
 
 {#snippet buildTable(building: Building)}
     <table>
@@ -101,10 +128,44 @@
         <thead>
             <tr>
                 <th rowspan="2">Level</th>
-                <th rowspan="2">Cost</th>
-                <th rowspan="2">Construction time</th>
+                <th rowspan="2">
+                    <div class="hiddeable">
+                        <button onclick={() => (costsHidden = !costsHidden)}>
+                            <span>{costsHidden ? "G" : "Costs"}</span>
+                            {costsHidden ? "►" : "▼"}
+                        </button>
+                    </div>
+                </th>
+                <th rowspan="2">
+                    <div class="hiddeable">
+                        <button
+                            onclick={() =>
+                                (constructionTimeHidden =
+                                    !constructionTimeHidden)}
+                        >
+                            <span>
+                                {constructionTimeHidden
+                                    ? "T"
+                                    : "Construction time"}
+                            </span>
+                            {constructionTimeHidden ? "►" : "▼"}
+                        </button>
+                    </div>
+                </th>
                 <th colspan="6">Modifiers</th>
-                <th rowspan="2">Requirements</th>
+                <th rowspan="2">
+                    <div class="hiddeable">
+                        <button
+                            onclick={() =>
+                                (requirementsHidden = !requirementsHidden)}
+                        >
+                            <span>
+                                {requirementsHidden ? "R" : "Requirements"}
+                            </span>
+                            {requirementsHidden ? "►" : "▼"}
+                        </button>
+                    </div>
+                </th>
             </tr>
             <tr>
                 <th>General</th>
@@ -138,16 +199,20 @@
             </div>
         </td>
         <td>
-            <div class="td">
-                {#each level.costs as cost}<div>
-                        {buildingUtils.getBuildingCost(cost)}
-                    </div>{/each}
-            </div>
+            {#if !costsHidden}
+                <div class="td">
+                    {#each level.costs as cost}<div>
+                            {buildingUtils.getBuildingCost(cost)}
+                        </div>{/each}
+                </div>
+            {/if}
         </td>
         <td>
-            <div class="td">
-                {buildingUtils.getConstructionTime(level.construction_time)}
-            </div>
+            {#if !constructionTimeHidden}
+                <div class="td">
+                    {buildingUtils.getConstructionTime(level.construction_time)}
+                </div>
+            {/if}
         </td>
         <td>
             <div class="td">
@@ -289,3 +354,27 @@
         </div>
     {/each}
 {/snippet}
+
+<style>
+    .page_content {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+
+        select {
+            padding: 5px 10px;
+        }
+
+        .tables {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+
+            .grupo_tables {
+                display: flex;
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    }
+</style>

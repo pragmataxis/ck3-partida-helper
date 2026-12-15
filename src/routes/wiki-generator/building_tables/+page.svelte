@@ -154,13 +154,3 @@
         {/if}
     </div>
 {/snippet}
-
-<style>
-    pre {
-        margin: 0;
-        padding: 0;
-    }
-    .code {
-        font-family: monospace;
-    }
-</style>

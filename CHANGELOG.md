@@ -1,5 +1,19 @@
 # Changelog
 
+## Ongoing (pre v1.0.0)
+
+### Features
+
+- Complete design rework of all the program.
+    - Added a bundled font and background.
+    - Cleaned test menus and buttons.
+    - Added actual style to tables, and re-distributed Building Planner to make it easier to compare selected vs selectable buildings.
+- Changed settings seeding selector to be smaller.
+
+### Fixes
+
+- 
+
 ## [v0.2.0] - 2026-12-12
 
 ### Features

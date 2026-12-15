@@ -67,24 +67,24 @@ async function fillParametersLocalization() {
         parameter_text: string
     }[]>(getParametersText);
 
-    let rawPL: {key: string, groups: {group: string, texts: string[]}[]}[] = []
+    let rawPL: { key: string, groups: { group: string, texts: string[] }[] }[] = []
     result.forEach(r => {
         let pKey = rawPL.find(rpl => rpl.key === r.parameter_key);
-        if(!pKey){
-            pKey = {key: r.parameter_key, groups: []}
+        if (!pKey) {
+            pKey = { key: r.parameter_key, groups: [] }
             rawPL.push(pKey);
         }
 
         let pGroup = pKey.groups.find(pk => pk.group === r.grupo);
-        if(!pGroup){
-            pGroup = {group: r.grupo, texts: []}
+        if (!pGroup) {
+            pGroup = { group: r.grupo, texts: [] }
             pKey.groups.push(pGroup);
         }
 
         pGroup.texts.push(r.parameter_text ?? r.parameter_key)
     });
     rawPL.forEach(rpl => {
-        cacheParameterLocalization.set(rpl.key, rpl.groups.map(g => g.group+": "+g.texts.join(" or ")).join(", and "));
+        cacheParameterLocalization.set(rpl.key, rpl.groups.map(g => g.group + ": " + g.texts.join(" or ")).join(", and "));
     })
 }
 
@@ -135,7 +135,7 @@ async function getModifiers(fullname: string): Promise<ModifierGroup[]> {
     let modifierGroups: ModifierGroup[] = [];
     // por cada modificador encontrado
     allModifiers.forEach(m => {
-        let [group, ...restTipo] = m.tipo?.replace("_modifier", "").split("_");
+        let [group, ...restTipo] = m.tipo?.replace("duchy_capital_county", "duchy capital").replace("_modifier", "").split("_");
         let subgroup = restTipo.join(" ");
 
         // si es de un grupo nuevo, lo crea - puede estar vacío, es correcto

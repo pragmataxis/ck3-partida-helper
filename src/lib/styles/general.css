@@ -1,11 +1,219 @@
-.info button{
-    color: green;
-    border: 0;
-    padding: 5px;
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Regular.ttf);
+    /* 400 */
+    font-weight: normal;
+    font-style: normal;
 }
 
-.error button{
-    color: red;
-    border: 0;
-    padding: 5px;
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Bold.ttf);
+    /* 700 */
+    font-weight: bold;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Italic.ttf);
+    font-weight: normal;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-BoldItalic.ttf);
+    font-weight: bold;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-Medium.ttf);
+    font-weight: 500;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-MediumItalic.ttf);
+    font-weight: 500;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-SemiBold.ttf);
+    font-weight: 600;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: LibreBask;
+    src: url(fonts/Libre_Baskerville/static/LibreBaskerville-SemiBoldItalic.ttf);
+    font-weight: 600;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: Lusitana;
+    src: url(fonts/Lusitana/Lusitana-Regular.ttf);
+}
+
+/* Globales */
+:root {
+    --font: LibreBask, Georgia, "Liberation Serif", serif;
+
+    --color-gold: #CD853F;
+    /* peru */
+    --color-gold-10: #cd863f36;
+    --color-gold-light: peachpuff;
+    --color-dark-red: #5c0f1a;
+    --color-red: #8b2231;
+    --color-red-30: #8b223257;
+    --color-red-25: #8b22323f;
+    --color-purple: purple;
+    --color-green: #203f25;
+    --color-green-30: #203f2560;
+    --color-green-light: #3a6e41;
+    --color-green-light-25: #3a6e4141;
+    --color-dark-blue: #1f1f5f;
+
+    --color-background: antiquewhite;
+    --color-background-50: #faebd744;
+    --color-background-success: var(--color-green-light);
+    --color-background-error: var(--color-red);
+
+    --border-red: medium outset var(--color-dark-red);
+    --border-red_reversed: medium inset var(--color-dark-red);
+    --border-red-thin: thin outset var(--color-dark-red);
+    --border-green: medium outset var(--color-green);
+    --border-green-thin: thin outset var(--color-green);
+    --border-green-light: medium outset var(--color-green-light);
+    --border-green-light_reversed: medium inset var(--color-green-light);
+    --border-blue: medium outset var(--color-dark-blue);
+    --border-blue_reversed: medium inset var(--color-dark-blue);
+    --border-purple: medium outset var(--color-purple);
+    --border-purple_reversed: medium inset var(--color-purple);
+
+    --color-text-normal: #1B110F;
+    --color-text-light: linen;
+
+
+    .dark_theme {
+        /* todo */
+    }
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    /* the padding and border are included in the calculation of the width and height */
+}
+
+html,
+body,
+.container,
+main {
+    height: 100%;
+    color: var(--color-text-normal);
+}
+
+body {
+    font-family: var(--font);
+    background-color: var(--color-background);
+    background-image: url("../assets/background-light.png");
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+body button {
+    font-family: var(--font);
+    cursor: pointer;
+}
+
+a {
+    text-decoration: none;
+    font-style: italic;
+    font-weight: bold;
+}
+
+a:link {
+    color: var(--color-red);
+}
+
+a:visited {
+    color: var(--color-red);
+}
+
+a:hover {
+    color: navy;
+}
+
+a:active {
+    color: gray;
+}
+
+span[title] {
+    border-bottom: 2px dotted var(--color-purple);
+    font-style: italic;
+    color: var(--color-purple);
+}
+
+.page {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .notif {
+        position: absolute;
+        right: 10px;
+        top: 60px;
+        display: flex;
+        max-width: 33%;
+        border: var(--notif-border, var(--border-green));
+        background-color: var(--notif-background, var(--color-background-success));
+
+        button {
+            color: var(--color-text-light);
+            font-size: large;
+            background-color: transparent;
+            width: 100%;
+            border: 0;
+            padding: 10px;
+        }
+    }
+
+    .error {
+        border: var(--notif-border, var(--border-red));
+        background-color: var(--notif-background, var(--color-background-error));
+    }
+
+    >hr,
+    hr.big_hr {
+        background-color: var(--color-dark-red);
+        border: var(--border-red);
+        border-radius: 30%;
+    }
+
+    hr.blue_hr {
+        background-color: var(--color-dark-blue);
+        border: var(--border-blue);
+        border-radius: 30%;
+    }
+
+    .page_header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        h1 {
+            font-size: x-large;
+            font-weight: normal;
+            /*text-shadow: 3px 3px 1px var(--color-gold-25);*/
+        }
+    }
 }
