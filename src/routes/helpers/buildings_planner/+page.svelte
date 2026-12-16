@@ -185,7 +185,6 @@
 
     function cleanInfo() {
         info = "";
-
         infoStatus = "";
     }
     onMount(async () => {
@@ -353,7 +352,8 @@
         <hr class="blue_hr" />
         <div class="table_selectable">
             {@render table("holding", selectableHoldingBuildings)}
-            {#each districtTiposList?.filter((dt) => dt !== "holding") as tipo}
+            {@render table("regular", selectableRegularBuildings)}
+            {#each districtTiposList?.filter((dt) => dt !== "holding" && dt != "regular") as tipo}
                 {#snippet sb()}
                     {@render selectableBuildings(tipo)}
                 {/snippet}
@@ -449,6 +449,57 @@
     {/if}
 {/snippet}
 
+{#snippet selectableRegularBuildings()}
+    {#if activeHolding}
+        <!-- Regular districts -->
+        {#each holdingsList
+            .find((h) => h.key === activeHolding?.key)
+            ?.districts.filter((d) => d.tipo === "regular") as district, d_i}
+            {#if district.show}
+                <!-- Si distrito ya está, significa que no hay que cargar su primary building -->
+                {#if activeDistrictsKeys.has(district.key)}
+                    {#each district.buildings.filter((db) => !activeBuildingsKeys.has(db.name)) as building, b_i}
+                        {@render row(
+                            district,
+                            false,
+                            d_i,
+                            building,
+                            false,
+                            b_i,
+                        )}
+                    {/each}
+                {:else if district.primary_building}
+                    <!-- Si distrito no está, significa que hay que cargar su primary building y todos sus buildings -->
+                    {@render row(
+                        district,
+                        false,
+                        d_i,
+                        district.primary_building,
+                        true,
+                        -1,
+                    )}
+                    {#each district.buildings as building, b_i}
+                        {@render row(
+                            district,
+                            false,
+                            d_i,
+                            building,
+                            false,
+                            b_i,
+                        )}
+                    {/each}
+                {/if}
+            {:else}
+                {@render districtRow(district)}
+            {/if}
+        {/each}
+    {:else}
+        <tr>
+            <td colspan="11">Selecciona un holding</td>
+        </tr>
+    {/if}
+{/snippet}
+
 {#snippet selectableBuildings(tipo: string)}
     {#if activeHolding}
         <!-- Other districts -->
@@ -500,7 +551,7 @@
 
 {#snippet table(caption: string, body: Snippet)}
     <table>
-        <caption>{caption}</caption>
+        <caption>{caption.replace("_", " ")}</caption>
         <thead>
             <tr>
                 <th rowspan="2" title="District">District</th>
@@ -980,7 +1031,7 @@
             gap: 5px;
 
             .building_level_buttons {
-                button{
+                button {
                     font-size: large;
                     background: transparent;
                     border: none;
