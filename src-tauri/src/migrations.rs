@@ -59,5 +59,11 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/vOngoing/000-cultures.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 10,
+            description: "create_seed_colors_tables",
+            sql: include_str!("../migrations/vOngoing/001-colors.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }

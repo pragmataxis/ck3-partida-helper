@@ -1,7 +1,9 @@
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ColorType {
     RGB,
     HSV,
+    HSV360,
 }
 
 /// Converts three components to a `#RRGGBB` string.
@@ -16,6 +18,7 @@ pub fn color_to_hex(a: f32, b: f32, c: f32, kind: ColorType) -> String {
             (a / scale, b / scale, c / scale)
         }
         ColorType::HSV => hsv_to_rgb(a, b, c),
+        ColorType::HSV360 => hsv_to_rgb(a / 360.0, b / 100.0, c / 100.0),
     };
 
     format!("#{:02X}{:02X}{:02X}", to_u8(r), to_u8(g), to_u8(b))
@@ -66,5 +69,14 @@ mod tests {
     fn hsv_basic() {
         assert_eq!(color_to_hex(0.0, 1.0, 1.0, ColorType::HSV), "#FF0000");
         assert_eq!(color_to_hex(1.0 / 3.0, 1.0, 1.0, ColorType::HSV), "#00FF00");
+    }
+
+    #[test]
+    fn hsv360_basic() {
+        assert_eq!(color_to_hex(21.0, 74.0, 45.0, ColorType::HSV360), "#733C1E");
+        assert_eq!(
+            color_to_hex(120.0, 100.0, 100.0, ColorType::HSV360),
+            "#00FF00"
+        );
     }
 }

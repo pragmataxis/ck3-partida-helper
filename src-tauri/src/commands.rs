@@ -12,7 +12,8 @@ use crate::parser::{
     localization as LocalizationSeeder, pillar_parameters as PillarParameterSeeder,
     script_values as ScriptValueSeeder, tenet_parameters as TenetParameterSeeder,
     terrains as TerrainSeeder, tradition_parameters as TraditionParameterSeeder,
-    dynasty_perks as DynastyPerksSeeder, cultures as CultureSeeder
+    dynasty_perks as DynastyPerksSeeder, cultures as CultureSeeder,
+    colors as ColorSeeder
 };
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -72,7 +73,6 @@ impl Serialize for AppError {
  */
 #[tauri::command]
 pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppError> {
-    dbg!("seeding...");
     let Ok(store) = app.store("store.json") else {
         return Err(AppError::Other("Error al recuperar el store".to_string()));
     };
@@ -97,6 +97,7 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         .await?;
 
     if seedings.script_values {
+        ColorSeeder::seed(&pool, &game_path).await?;
         ScriptValueSeeder::seed(&pool, &game_path).await?;
     }
 

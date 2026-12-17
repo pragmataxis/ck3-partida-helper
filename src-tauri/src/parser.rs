@@ -3,13 +3,17 @@ use std::{
     path::Path,
 };
 
-use crate::commands::AppError;
+use crate::{
+    commands::AppError,
+    utils::color_utils::{color_to_hex, ColorType},
+};
 
 /// In Rust, a file doesn’t become a module just by existing. You have to declare it with mod in its parent, then import it with use.
 /// 1. Declare module in crate root (lib)
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod buildings;
+pub mod colors;
 pub mod cultures;
 pub mod districts;
 pub mod doctrine_parameters;
@@ -119,6 +123,43 @@ fn get_child_value_block(nodes: &Vec<JominiNode>, child_key: &str) -> Option<Vec
         .iter()
         .find(|c| c.key == child_key)
         .map(get_block_value)
+}
+
+fn get_color_value(value: &JominiValue) -> Result<String, AppError> {
+    // todo examples:
+    // color = akan (text)
+    // color = { 61 109 56 }
+    // color = { 0.5 0.5 0.1 }
+    // color = { hsv = { 0.6 0.5 0.7 } }    (as parsed)
+    match value {
+        JominiValue::Block(og_color_vec) => {
+            // rgb directly
+            if og_color_vec.iter().count() > 1 {
+                let r: f32 = og_color_vec.get(0).unwrap().key.parse()?;
+                let g: f32 = og_color_vec.get(1).unwrap().key.parse()?;
+                let b: f32 = og_color_vec.get(2).unwrap().key.parse()?;
+                Ok(color_to_hex(r, g, b, ColorType::RGB))
+            }
+            // hsv/rgb
+            else {
+                let og_color = og_color_vec.get(0).unwrap();
+                let og_color_values = get_block_value(og_color);
+                let a: f32 = og_color_values.get(0).unwrap().key.parse()?;
+                let b: f32 = og_color_values.get(1).unwrap().key.parse()?;
+                let c: f32 = og_color_values.get(2).unwrap().key.parse()?;
+                match og_color.key.as_str() {
+                    "rgb" => Ok(color_to_hex(a, b, c, ColorType::RGB)),
+                    "hsv" => Ok(color_to_hex(a, b, c, ColorType::HSV)),
+                    "hsv360" => Ok(color_to_hex(a, b, c, ColorType::HSV360)),
+                    _ => Err(AppError::Other(format!(
+                        "Key de color desconodida {}",
+                        og_color.key
+                    ))),
+                }
+            }
+        }
+        JominiValue::Scalar(og_color) => Ok(og_color.to_string()),
+    }
 }
 
 /// Strips comments and whitespace and tokenizes the file:

@@ -3,11 +3,9 @@ use std::{collections::HashSet, path::Path};
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError,
-    parser::{
-        get_block_value, get_child_value_string, jomini_parser, process_path, JominiNode, JominiValue,
+    commands::AppError, parser::{
+        JominiNode, get_block_value, get_child_value_string, get_color_value, jomini_parser, process_path,
     },
-    utils::color_utils::{color_to_hex, ColorType},
 };
 
 const T_CULTURES: &str = "_cultures";
@@ -118,40 +116,7 @@ fn process_culture(
     for node in &nodes {
         match true {
             _ if node.key.eq("color") => {
-                // todo examples:
-                // color = akan (text)
-                // color = { 61 109 56 }
-                // color = { 0.5 0.5 0.1 }
-                // color = { hsv = { 0.6 0.5 0.7 } }    (as parsed)
-                match &node.value {
-                    JominiValue::Block(og_color_vec) => {
-                        // rgb directly
-                        if og_color_vec.iter().count() > 1 {
-                            let r: f32 = og_color_vec.get(0).unwrap().key.parse()?;
-                            let g: f32 = og_color_vec.get(1).unwrap().key.parse()?;
-                            let b: f32 = og_color_vec.get(2).unwrap().key.parse()?;
-                            color = color_to_hex(r, g, b, ColorType::RGB);
-                        }
-                        // hsv/rgb
-                        else {
-                            dbg!(&og_color_vec);
-                            let og_color = og_color_vec.get(0).unwrap();
-                            let og_color_values = get_block_value(og_color);
-                            let a: f32 = og_color_values.get(0).unwrap().key.parse()?;
-                            let b: f32 = og_color_values.get(1).unwrap().key.parse()?;
-                            let c: f32 = og_color_values.get(2).unwrap().key.parse()?;
-                            color = match og_color.key.as_str() {
-                                "rgb" => color_to_hex(a, b, c, ColorType::RGB),
-                                "hsv" => color_to_hex(a, b, c, ColorType::HSV),
-                                _ => String::new(),
-                            }
-                        }
-                    }
-                    JominiValue::Scalar(og_color) => {
-                        color = og_color.to_string();
-                    }
-                }
-                dbg!(&color);
+                color = get_color_value(&node.value)?;
             }
             _ if node.key.eq("parents") => {
                 for parent in get_block_value(node) {
