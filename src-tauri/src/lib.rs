@@ -5,6 +5,7 @@ mod commands;
 mod menu;
 mod migrations;
 mod parser;
+mod utils;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {

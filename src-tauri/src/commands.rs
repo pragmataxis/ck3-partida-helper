@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{num::ParseFloatError, path::Path};
 
 use serde::{Deserialize, Serialize, Serializer};
 use sqlx::sqlite::SqlitePoolOptions;
@@ -53,6 +53,8 @@ pub enum AppError {
     Regex(#[from] regex::Error),
     #[error(transparent)]
     SQLx(#[from] sqlx::Error),
+    #[error("{0}")]
+    ParseFloatError(#[from] ParseFloatError),
     #[error("{0}")]
     Other(String),
 }

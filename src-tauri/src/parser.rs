@@ -251,14 +251,14 @@ fn parse_block(tokens: &[String], mut pos: usize) -> (Vec<JominiNode>, usize) {
         // If the token next to the actual IS an OPERATOR (the token is a KEY)
         // takes the next token to the OPERATOR, which is either a {, HSV or a VALUE
         match next {
-            "hsv" | "rgb" => {
+            "hsv" | "rgb" | "hsv360" => {
                 // colors have the formats of: "hsv {0.0 0.0 0.0 ...}" or "rgb { 225 35 40 }"
                 // pos = token = key = KEY
                 // pos+1 = OPERATOR
                 // pos+2 = next = hsv/rgb
                 // pos+3 = {
                 // pos+x = } (included!)
-                let mut color_last_pos = pos + 3;
+                let mut color_last_pos = pos + 3; // smaller key
                 loop {
                     color_last_pos += 1;
                     if tokens[color_last_pos] == "}" {
