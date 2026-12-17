@@ -52,5 +52,12 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/v0.2.0/001-dynasty_perks.sql"),
             kind: MigrationKind::Up,
         },
+        // Ongoing
+        Migration {
+            version: 9,
+            description: "create_seed_cultures_tables",
+            sql: include_str!("../migrations/vOngoing/000-cultures.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
