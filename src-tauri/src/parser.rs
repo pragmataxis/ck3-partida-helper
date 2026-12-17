@@ -10,8 +10,10 @@ use crate::commands::AppError;
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod buildings;
+pub mod cultures;
 pub mod districts;
 pub mod doctrine_parameters;
+pub mod dynasty_perks;
 pub mod government_flags;
 pub mod holdings;
 pub mod innovation_parameters;
@@ -21,8 +23,6 @@ pub mod script_values;
 pub mod tenet_parameters;
 pub mod terrains;
 pub mod tradition_parameters;
-pub mod dynasty_perks;
-pub mod cultures;
 
 // &Path to PathBuf = &str to String = &[T] to Vec<T>
 // (&Path is general-purpose default, PathBuf only when needs ownership)
@@ -258,19 +258,43 @@ fn parse_block(tokens: &[String], mut pos: usize) -> (Vec<JominiNode>, usize) {
                 // pos+2 = next = hsv/rgb
                 // pos+3 = {
                 // pos+x = } (included!)
-                let mut hsv_last_pos = pos + 3;
+                let mut color_last_pos = pos + 3;
                 loop {
-                    hsv_last_pos += 1;
-                    if tokens[hsv_last_pos] == "}" {
+                    color_last_pos += 1;
+                    if tokens[color_last_pos] == "}" {
                         break;
                     }
                 }
+
+                let mut color_block = Vec::new();
+                let colors = &tokens[pos + 4..color_last_pos];
+                for color in colors {
+                    color_block.push(JominiNode {
+                        key: color.to_string(),
+                        operator: "=".to_string(),
+                        value: JominiValue::Scalar(String::new()),
+                    });
+                }
+                /*
+                 * es como si esto fuese
+                 *  color = {
+                 *      hsv = {
+                 *          1 = ""
+                 *          0.5 = ""
+                 *          0.2 = ""
+                 *      }
+                 *  }
+                 */
                 nodes.push(JominiNode {
                     key: key.clone(),
                     operator,
-                    value: JominiValue::Scalar(tokens[pos + 2..(hsv_last_pos + 1)].join(" ")),
+                    value: JominiValue::Block(vec![JominiNode {
+                        key: next.to_string(),
+                        operator: "=".to_string(),
+                        value: JominiValue::Block(color_block),
+                    }]),
                 });
-                pos = hsv_last_pos + 1;
+                pos = color_last_pos + 1;
             }
             "{" => {
                 let (children, new_pos) = parse_block(tokens, pos + 3);
