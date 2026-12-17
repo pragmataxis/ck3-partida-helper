@@ -13,7 +13,8 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .items(&[
             &MenuItemBuilder::with_id("/generator/districts", "Districts").build(app)?,
             &MenuItemBuilder::with_id("/generator/buildings", "Buildings").build(app)?,
-            &MenuItemBuilder::with_id("/generator/building_districts", "Building-Districts").build(app)?
+            &MenuItemBuilder::with_id("/generator/building_districts", "Building-Districts").build(app)?,
+            &MenuItemBuilder::with_id("/generator/cultures", "Cultures").build(app)?
         ])
         .build()?;
     let wiki_menu = SubmenuBuilder::new(app, "Wiki Generator")
