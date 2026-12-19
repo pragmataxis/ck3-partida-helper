@@ -13,7 +13,7 @@ use crate::{parser::{
     holdings as HoldingSeeder, innovation_parameters as InnovationParameterSeeder,
     localization as LocalizationSeeder, pillar_parameters as PillarParameterSeeder,
     script_values as ScriptValueSeeder, tenet_parameters as TenetParameterSeeder,
-    terrains as TerrainSeeder, tradition_parameters as TraditionParameterSeeder,
+    terrains as TerrainSeeder, traditions as TraditionsSeeder,
 }, utils::icon_utils::{check_rel_path, dds_to_png, get_icons_path}};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -114,7 +114,6 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
         TerrainSeeder::seed(&pool, &game_path).await?;
         TenetParameterSeeder::seed(&pool, &game_path).await?;
         DoctrineParameterSeeder::seed(&pool, &game_path).await?;
-        TraditionParameterSeeder::seed(&pool, &game_path).await?;
         PillarParameterSeeder::seed(&pool, &game_path).await?;
         InnovationParameterSeeder::seed(&pool, &game_path).await?;
         GovernmentFlagsSeeder::seed(&pool, &game_path).await?;
@@ -128,6 +127,7 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     }
 
     if seedings.cultures {
+        TraditionsSeeder::seed(&pool, &game_path).await?;
         CultureSeeder::seed(&pool, &game_path).await?;
     }
 

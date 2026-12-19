@@ -3,8 +3,10 @@ use std::{collections::HashSet, path::Path};
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError, parser::{
-        JominiNode, get_block_value, get_child_value_string, get_color_value, jomini_parser, process_path,
+    commands::AppError,
+    parser::{
+        get_block_value, get_child_value_string, get_color_value, jomini_parser, process_path,
+        JominiNode,
     },
 };
 
@@ -26,6 +28,7 @@ const T_COLS_CULTURES: [&str; 11] = [
 const T_CULTURE_PARENTS: &str = "_culture_parents";
 const T_COLS_CULTURE_PARENTS: [&str; 2] = ["culture_key", "parent_key"];
 
+// esta se limpia en el delete_data de traditions.rs
 const T_CULTURE_TRADITIONS: &str = "_culture_traditions";
 const T_COLS_CULTURE_TRADITIONS: [&str; 4] = [
     "culture_key",
@@ -195,15 +198,11 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Culture) -> Result<(), 
     for parent in &record.parents {
         let sql =
             format!("INSERT INTO {T_CULTURE_PARENTS}({t_culture_parents_cols}) VALUES (?, ?)");
-        if let Err(_e) = sqlx::query(AssertSqlSafe(sql))
+        sqlx::query(AssertSqlSafe(sql))
             .bind(&record.key)
             .bind(parent)
             .execute(&mut *tx)
-            .await
-        {
-            // Do nothing (para no enguarrar el log) - todo lo suyo sería guardar los triggered_name por la razón con las que se triggean
-            //eprintln!("Failed to insert '{}': {}", name, e);
-        }
+            .await?;
     }
 
     for tradition in &record.traditions {
@@ -223,9 +222,6 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Culture) -> Result<(), 
 
 async fn delete_data(tx: &mut SqliteConnection) -> Result<(), AppError> {
     let sql = format!("DELETE FROM {T_CULTURE_PARENTS}");
-    sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
-
-    let sql = format!("DELETE FROM {T_CULTURE_TRADITIONS}");
     sqlx::query(AssertSqlSafe(sql)).execute(&mut *tx).await?;
 
     let sql = format!("DELETE FROM {T_CULTURES}");
