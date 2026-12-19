@@ -1,20 +1,20 @@
-use std::{num::ParseFloatError, path::Path};
+use std::{collections::HashMap, num::ParseFloatError, path::Path, sync::RwLock};
 
+use image_dds::error::CreateImageError;
 use serde::{Deserialize, Serialize, Serializer};
 use sqlx::sqlite::SqlitePoolOptions;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_store::StoreExt;
 
-use crate::parser::{
-    buildings as BuildingSeeder, districts as DistrictSeeder,
-    doctrine_parameters as DoctrineParameterSeeder, government_flags as GovernmentFlagsSeeder,
+use crate::{parser::{
+    buildings as BuildingSeeder, colors as ColorSeeder, cultures as CultureSeeder,
+    districts as DistrictSeeder, doctrine_parameters as DoctrineParameterSeeder,
+    dynasty_perks as DynastyPerksSeeder, government_flags as GovernmentFlagsSeeder,
     holdings as HoldingSeeder, innovation_parameters as InnovationParameterSeeder,
     localization as LocalizationSeeder, pillar_parameters as PillarParameterSeeder,
     script_values as ScriptValueSeeder, tenet_parameters as TenetParameterSeeder,
     terrains as TerrainSeeder, tradition_parameters as TraditionParameterSeeder,
-    dynasty_perks as DynastyPerksSeeder, cultures as CultureSeeder,
-    colors as ColorSeeder
-};
+}, utils::icon_utils::{check_rel_path, dds_to_png, get_icons_path}};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 // ? operator is shorthand for “if this is an Err, return early with that error
@@ -43,7 +43,7 @@ pub struct Seedings {
     script_values: bool,
     parameters: bool,
     holdings_districts_buildings: bool,
-    cultures: bool
+    cultures: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -54,8 +54,14 @@ pub enum AppError {
     Regex(#[from] regex::Error),
     #[error(transparent)]
     SQLx(#[from] sqlx::Error),
-    #[error("{0}")]
+    #[error(transparent)]
     ParseFloatError(#[from] ParseFloatError),
+    #[error(transparent)]
+    ReadImageError(#[from] image_dds::ddsfile::Error),
+    #[error(transparent)]
+    CreateImageError(#[from] CreateImageError),
+    #[error(transparent)]
+    ImageError(#[from] image_dds::image::ImageError),
     #[error("{0}")]
     Other(String),
 }
@@ -78,9 +84,12 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     };
     let Some(game_path) = store
         .get("game-path")
-        .and_then(|v| v.as_str().map(String::from)) else {
-        return Err(AppError::Other("Failed to get game-path from store".to_string()));
-        };
+        .and_then(|v| v.as_str().map(String::from))
+    else {
+        return Err(AppError::Other(
+            "Failed to get game-path from store".to_string(),
+        ));
+    };
     let language: String = store
         .get("language")
         .and_then(|v| v.as_str().map(String::from))
@@ -121,7 +130,7 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     if seedings.cultures {
         CultureSeeder::seed(&pool, &game_path).await?;
     }
-    
+
     if seedings.localization {
         LocalizationSeeder::seed(&language, &pool, &game_path).await?;
     }
@@ -129,4 +138,32 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     println!("Seeding finalizado con éxito");
 
     Ok(())
+}
+
+// RwLock - read-write lock allows for any number of read acceses 
+// but only one write thread and no read ones.
+// vs Mutex: locks both read and write to one time each
+#[derive(Default)]
+pub struct IconsCache(RwLock<HashMap<String, Vec<u8>>>);
+
+pub fn load_icon(app: &AppHandle, path: &str) -> Result<Vec<u8>, AppError>{
+    let rel_path = check_rel_path(path)?;
+    
+    // Any non-UTF-8 sequences are replaced with U+FFFD REPLACEMENT CHARACTER (�)
+    // To normalize entries
+    let key = rel_path.to_string_lossy().replace("\\", "/");
+
+    let cache = app.state::<IconsCache>();
+    if let Some(cached) = cache.0.read().unwrap().get(&key) {
+        return Ok(cached.clone());
+    }
+
+    let icon = get_icons_path(app)?.join(&rel_path);
+    if !icon.is_file(){
+        return Err(AppError::Other(format!("Icon not found: {}", &key)));
+    }
+
+    let png = dds_to_png(&icon)?;
+    cache.0.write().unwrap().insert(key, png.clone());
+    Ok(png)
 }
