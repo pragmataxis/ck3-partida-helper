@@ -3,7 +3,7 @@
         cultureService,
         type Culture,
         type HeritageCultures,
-        type Tradition,
+        type CultureTradition,
     } from "$lib/components/modules/seeds/Culture";
     import { onMount } from "svelte";
 
@@ -24,7 +24,7 @@
         return luma < 60 ? "white" : "black";
     }
 
-    function formatTraditions(traditions: Tradition[]): string[] {
+    function formatTraditions(traditions: CultureTradition[]): string[] {
         return traditions.map((t) => {
             let tradition = t.tradition_name;
             if (t.required_dlc) {

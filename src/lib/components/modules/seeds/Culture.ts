@@ -16,10 +16,10 @@ export interface Culture {
   head_determination: string
   // front only
   parents: string[],
-  traditions: Tradition[]
+  traditions: CultureTradition[]
 }
 
-export interface Tradition {
+export interface CultureTradition {
   tradition_key: string,
   required_dlc?: string,
   fallback_key?: string,
@@ -128,13 +128,13 @@ async function fillCultureTraditions(hc: HeritageCultures[]) {
   })
 }
 
-let cacheCultureTraditions: Map<string, Tradition[]> = new Map();
-async function getCultureTraditions(culture: Culture): Promise<Tradition[]> {
+let cacheCultureTraditions: Map<string, CultureTradition[]> = new Map();
+async function getCultureTraditions(culture: Culture): Promise<CultureTradition[]> {
   if (cacheCultureTraditions.get(culture.key)) {
     return cacheCultureTraditions.get(culture.key) ?? [];
   }
   const db = await getDB();
-  let result = await db.select<Tradition[]>(`
+  let result = await db.select<CultureTradition[]>(`
 select
 	ct.tradition_key,
 	l_trad.value as "tradition_name",
