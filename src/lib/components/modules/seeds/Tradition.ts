@@ -4,10 +4,11 @@ export interface Tradition {
   category: string,
   key: string,
   translated_key: string,
-  layers: string[]
+  layers: string[],
+  parameters: string[]
 }
 
-export const traditionService = { get };
+export const traditionService = { get, fillTraditionParameters };
 
 let cacheTradition: Tradition[] = []
 async function get(): Promise<Tradition[]> {
@@ -39,15 +40,37 @@ left join _localization l on l.key = t.key || '_name'
 order by t.category, t."key"
   `);
 
-  let traditions: Tradition[] = result.map(t => {
+  let traditions = result.map(t => {
     return {
       category: t.category,
       key: t.key,
       translated_key: t.translated_key ?? t.key,
-      layers: [t.layer_0 ?? "", t.layer_1 ?? "", t.layer_2 ?? "", t.layer_3 ?? "", t.layer_4 ?? ""]
+      layers: [t.layer_0 ?? "", t.layer_1 ?? "", t.layer_2 ?? "", t.layer_3 ?? "", t.layer_4 ?? ""],
+      parameters: []
     }
   });
 
   cacheTradition = traditions;
   return cacheTradition;
+}
+
+function fillTraditionParameters(traditions: Tradition[]){
+  traditions.forEach(async t => {
+    t.parameters = await getTraditionParameters(t.key);
+  });
+}
+
+let cacheTraditionParameters: Map<string, string[]> = new Map();
+async function getTraditionParameters(tradition_key: string): Promise<string[]> {
+  if (cacheTraditionParameters.get(tradition_key)) {
+    return cacheTraditionParameters.get(tradition_key) ?? [];
+  }
+  const db = await getDB();
+  let result = await db.select<{parameter: string}[]>(`
+select tp.parameter from _tradition_parameters tp
+where tp.tradition = $1
+  `, [tradition_key]);
+
+  cacheTraditionParameters.set(tradition_key, result.map(tp => tp.parameter));
+  return cacheTraditionParameters.get(tradition_key) ?? [];
 }
