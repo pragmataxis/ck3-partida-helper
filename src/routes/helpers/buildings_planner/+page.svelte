@@ -888,7 +888,7 @@
 {#snippet buildModifier(reqModifiers?: TradeNeedRequirementsModifiers)}
     {#each reqModifiers?.modifiers as modifier}
         <div class="modifier">
-            {buildingUtils.parseModifier(modifier)}
+            {buildingUtils.formatModifierValue(modifier)}
         </div>
     {/each}
 {/snippet}

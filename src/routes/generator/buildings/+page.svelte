@@ -14,6 +14,7 @@
         type TradeNeedModifiers,
         type TradeNeedRequirementsModifiers,
     } from "$lib/components/modules/seeds/BuildingModifiers";
+    import IconImg from "$lib/components/IconImg.svelte";
 
     let groups = $state<Building[]>([]);
     let buildings = $state<Building[]>([]);
@@ -24,7 +25,7 @@
         grupo: "00_border_forts_district_buildings",
         name: "",
         levels: [],
-        showLevel: 0
+        showLevel: 0,
     });
     let group = $derived<Building[]>(
         getBuildingsByGroup(selectedGroup?.grupo ?? ""),
@@ -217,7 +218,15 @@
         <td>
             <div class="td">
                 {#each buildingUtils.getGeneralModifiers(level) as modifier}
-                    <div>{modifier}</div>
+                    {@const symbol = buildingUtils.formatModifierSymbolPath(modifier)}
+                    <div class="modifier">
+                        {buildingUtils.formatModifierValue(modifier)}
+                        {#if symbol.length > 0}<IconImg
+                                path={symbol}
+                                class="inline_icon"
+                            />{/if}
+                        {buildingUtils.formatModifierKey(modifier)}
+                    </div>
                 {/each}
             </div>
         </td>
@@ -349,8 +358,14 @@
 
 {#snippet buildModifier(reqModifiers?: TradeNeedRequirementsModifiers)}
     {#each reqModifiers?.modifiers as modifier}
+        {@const symbol = buildingUtils.formatModifierSymbolPath(modifier)}
         <div class="modifier">
-            {buildingUtils.parseModifier(modifier)}
+            {buildingUtils.formatModifierValue(modifier)}
+            {#if symbol.length > 0}<IconImg
+                    path={symbol}
+                    class="inline_icon"
+                />{/if}
+            {buildingUtils.formatModifierKey(modifier)}
         </div>
     {/each}
 {/snippet}
@@ -376,5 +391,10 @@
                 gap: 15px;
             }
         }
+    }
+
+    .modifier {
+        display: flex;
+        align-items: center;
     }
 </style>
