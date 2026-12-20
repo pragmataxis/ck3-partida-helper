@@ -15,6 +15,7 @@
         script_values: false,
         parameters: false, // terrains, tenet, doctrine, tradition, pillar, innovation, goverment flags and dynasty perks
         holdings_districts_buildings: false,
+        cultures: false,
         localization: false,
     });
     const seeds = $derived(Object.keys(seedings) as (keyof typeof seedings)[]);
@@ -61,6 +62,7 @@
             script_values: true,
             parameters: true,
             holdings_districts_buildings: true,
+            cultures: true,
             localization: true,
         };
         doSeeding();
