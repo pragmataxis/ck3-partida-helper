@@ -3,7 +3,7 @@
         traditionService,
         type Tradition,
     } from "$lib/components/modules/seeds/Tradition";
-    import TraditionIconImg from "$lib/components/utils/TraditionIconImg.svelte";
+    import TraditionIconImg from "$lib/components/TraditionIconImg.svelte";
     import { onMount } from "svelte";
 
     let loading = $state(false);

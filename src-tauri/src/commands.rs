@@ -3,7 +3,7 @@ use std::{collections::HashMap, num::ParseFloatError, path::Path, sync::RwLock};
 use image_dds::error::CreateImageError;
 use serde::{Deserialize, Serialize, Serializer};
 use sqlx::sqlite::SqlitePoolOptions;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_store::StoreExt;
 
 use crate::{parser::{
@@ -100,6 +100,9 @@ pub async fn do_seeding(app: AppHandle, seedings: Seedings) -> Result<(), AppErr
     let db_path = app_config_dir.join("partidahelper.db");
     println!("App path: {:?}", db_path); // DEBUG
 
+    // Limpieza de caché de iconos
+    clear_dds_cache(&app);
+
     let pool = SqlitePoolOptions::new()
         .max_connections(5)
         .connect(&db_path.to_str().unwrap())
@@ -166,4 +169,9 @@ pub fn load_icon(app: &AppHandle, path: &str) -> Result<Vec<u8>, AppError>{
     let png = dds_to_png(&icon)?;
     cache.0.write().unwrap().insert(key, png.clone());
     Ok(png)
+}
+
+fn clear_dds_cache(app: &AppHandle) {
+    let cache = app.state::<IconsCache>();
+    cache.0.write().unwrap().clear();
 }

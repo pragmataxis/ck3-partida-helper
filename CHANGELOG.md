@@ -9,10 +9,14 @@
     - Cleaned test menus and buttons.
     - Added actual style to tables, and re-distributed Building Planner to make it easier to compare selected vs selectable buildings.
 - Changed settings seeding selector to be smaller.
+- Added color parser to HEX values y seeding of named colors.
+- Added cultures seeding and list generator. 
+- Made traditions seeding better and added list generator.
+- Added loader of DDS icons into PNG, cache and front components.
 
 ### Fixes
 
-- 
+- Fixed parse of colors.
 
 ## [v0.2.0] - 2026-12-12
 
