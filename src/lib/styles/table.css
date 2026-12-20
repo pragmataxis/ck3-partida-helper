@@ -33,6 +33,12 @@ table {
         gap: 15px;
     }
 
+    .display_inline {
+        flex-direction: row;
+        align-items: center;
+        gap: 0;
+    }
+
     thead {
         color: var(--color-text-light);
         border-bottom: 3px solid var(--color-gold);
@@ -74,6 +80,7 @@ table {
 
         .table_actions {
             padding: 0;
+
             button {
                 height: 100%;
                 width: 100%;
@@ -113,6 +120,9 @@ table {
 
 .tradeNeedModifiers {
     h4 {
+        display: flex;
+        align-items: center;
+        justify-content: end;
         text-align: right;
     }
 }
@@ -123,4 +133,9 @@ table {
         font-style: italic;
         text-align: right;
     }
+}
+
+.modifier {
+    display: flex;
+    align-items: center;
 }

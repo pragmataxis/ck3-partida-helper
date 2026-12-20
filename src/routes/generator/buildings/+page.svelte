@@ -202,16 +202,19 @@
         <td>
             {#if !costsHidden}
                 <div class="td">
-                    {#each level.costs as cost}<div>
+                    {#each level.costs as cost}
+                        <div>
                             {buildingUtils.getBuildingCost(cost)}
-                        </div>{/each}
+                        </div>
+                    {/each}
                 </div>
             {/if}
         </td>
         <td>
             {#if !constructionTimeHidden}
-                <div class="td">
+                <div class="td display_inline">
                     {buildingUtils.getConstructionTime(level.construction_time)}
+                    <IconImg path="icon_time.dds" class="inline_icon"/>
                 </div>
             {/if}
         </td>
@@ -324,7 +327,10 @@
     {/if}
     {#each paraModifiers?.trade_need_modifiers.filter((tnm) => tnm.trade_good) as tradeNeedModifiers}
         <div class="tradeNeedModifiers">
-            <h4>Trade good need met: {tradeNeedModifiers.trade_good_text}</h4>
+            <h4>Trade good need met: 
+                {tradeNeedModifiers.trade_good_text}
+                <IconImg path={buildingUtils.getIconPath(tradeNeedModifiers.trade_good??"")} class="inline_icon"/>
+            </h4>
             <div>
                 {@render buildTradeNeedModifiers(tradeNeedModifiers)}
             </div>
@@ -391,10 +397,5 @@
                 gap: 15px;
             }
         }
-    }
-
-    .modifier {
-        display: flex;
-        align-items: center;
     }
 </style>

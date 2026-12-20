@@ -23,6 +23,7 @@
         type TradeNeedRequirementsModifiers,
     } from "$lib/components/modules/seeds/BuildingModifiers";
     import { terrainService } from "$lib/components/modules/seeds/Terrain";
+    import IconImg from "$lib/components/IconImg.svelte";
 
     // todo levels: ¿el primero o el último?
 
@@ -614,7 +615,6 @@
 
 <!-- Level | Cost | Construction time |                 Modifiers                                           | Actions -->
 <!-- Level | Cost | Construction time | General | Character | Province | County | Duchy capital | Market    | Actions -->
-<!-- index sólo para eliminar buildings  -->
 {#snippet row(
     district: HoldingDistrict,
     is_primary_district: boolean,
@@ -710,15 +710,24 @@
         </td>
         <td>
             {#if !constructionTimeHidden}
-                <div class="td">
+                <div class="td display_inline">
                     {buildingUtils.getConstructionTime(level.construction_time)}
+                    <IconImg path="icon_time.dds" class="inline_icon"/>
                 </div>
             {/if}
         </td>
         <td>
             <div class="td">
                 {#each buildingUtils.getGeneralModifiers(level) as modifier}
-                    <div>{modifier}</div>
+                    {@const symbol = buildingUtils.formatModifierSymbolPath(modifier)}
+                    <div class="modifier">
+                        {buildingUtils.formatModifierValue(modifier)}
+                        {#if symbol.length > 0}<IconImg
+                                path={symbol}
+                                class="inline_icon"
+                            />{/if}
+                        {buildingUtils.formatModifierKey(modifier)}
+                    </div>
                 {/each}
             </div>
         </td>
@@ -801,7 +810,6 @@
 {/snippet}
 
 <!-- Duplicado exacto de building page -->
-
 {#snippet buildGroupModifiers(group?: ModifierGroup)}
     {@const emptySubgroup = group?.subgroups.find((sg) => sg.subgroup === "")}
     <!-- Empty subgroup -->
@@ -853,7 +861,10 @@
     {/if}
     {#each paraModifiers?.trade_need_modifiers.filter((tnm) => tnm.trade_good) as tradeNeedModifiers}
         <div class="tradeNeedModifiers">
-            <h4>Trade good need met: {tradeNeedModifiers.trade_good_text}</h4>
+            <h4>Trade good need met: 
+                {tradeNeedModifiers.trade_good_text}
+                <IconImg path={buildingUtils.getIconPath(tradeNeedModifiers.trade_good??"")} class="inline_icon"/>
+            </h4>
             <div>
                 {@render buildTradeNeedModifiers(tradeNeedModifiers)}
             </div>
@@ -887,8 +898,14 @@
 
 {#snippet buildModifier(reqModifiers?: TradeNeedRequirementsModifiers)}
     {#each reqModifiers?.modifiers as modifier}
+        {@const symbol = buildingUtils.formatModifierSymbolPath(modifier)}
         <div class="modifier">
             {buildingUtils.formatModifierValue(modifier)}
+            {#if symbol.length > 0}<IconImg
+                    path={symbol}
+                    class="inline_icon"
+                />{/if}
+            {buildingUtils.formatModifierKey(modifier)}
         </div>
     {/each}
 {/snippet}
