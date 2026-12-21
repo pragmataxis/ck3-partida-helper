@@ -12,7 +12,7 @@ use crate::{
 };
 
 const T_BUILDINGS: &str = "_buildings";
-const T_COLS_BUILDINGS: [&str; 9] = [
+const T_COLS_BUILDINGS: [&str; 10] = [
     "grupo",
     "fullname", // primary key
     "building", // simple name, without the level
@@ -22,6 +22,7 @@ const T_COLS_BUILDINGS: [&str; 9] = [
     "levy",
     "max_garrison",
     "garrison_reinforcement_factor",
+    "icon_path",
 ];
 
 const T_BUILDING_NAMES: &str = "_building_names";
@@ -56,6 +57,7 @@ struct Building {
     constrution_time: String, // int or named value
     costs: Vec<Cost>,         // just in case any has more than one cost
     district_level_requirement: String,
+    icon_path: Option<String>,
     // Effects
     levy: String,                          // int or named value
     max_garrison: String,                  // int or named value,
@@ -180,6 +182,7 @@ fn process_building(
     let mut other_names = Vec::new();
     let mut costs = Vec::new();
     let mut modifiers: Vec<ModifierGroup> = Vec::new();
+    let mut icon_path = None;
 
     for node in &nodes {
         match true {
@@ -214,6 +217,21 @@ fn process_building(
             _ if node.key.contains("modifier") => {
                 process_modifier_group(&mut modifiers, node, None, None)
             }
+            _ if node.key.eq("type_icon") => {
+                let type_icon = get_scalar_value(node);
+                icon_path = if type_icon.starts_with('"') {
+                    Some(
+                        type_icon
+                            .strip_prefix('"')
+                            .unwrap()
+                            .strip_suffix('"')
+                            .unwrap()
+                            .to_string(),
+                    )
+                } else {
+                    Some(type_icon)
+                };
+            }
             _ => {}
         }
     }
@@ -228,6 +246,7 @@ fn process_building(
         costs: costs,
         district_level_requirement: get_child_value_string(&nodes, "district_level_requirement")
             .unwrap_or_default(),
+        icon_path,
         levy: get_child_value_string(&nodes, "levy").unwrap_or_default(),
         max_garrison: get_child_value_string(&nodes, "max_garrison").unwrap_or_default(),
         garrison_reinforcement_factor: get_child_value_string(
@@ -358,10 +377,11 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
     let t_building_names_cols = T_COLS_BUILDING_NAMES.join(", ");
     let t_building_costs_cols = T_COLS_BUILDING_COSTS.join(", ");
     let t_building_modifiers_cols = T_COLS_BUILDING_MODIFIERS.join(", ");
+
+    let tbc_interrogation = T_COLS_BUILDINGS.map(|_| "?").join(", ");
     let tbmc_interrogation = T_COLS_BUILDING_MODIFIERS.map(|_| "?").join(", ");
 
-    let sql =
-        format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    let sql = format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES ({tbc_interrogation})");
     sqlx::query(AssertSqlSafe(sql))
         .bind(&record.grupo)
         .bind(&record.fullname)
@@ -372,6 +392,7 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
         .bind(&record.levy)
         .bind(&record.max_garrison)
         .bind(&record.garrison_reinforcement_factor)
+        .bind(&record.icon_path)
         .execute(&mut *tx)
         .await?;
 

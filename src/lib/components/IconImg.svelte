@@ -16,4 +16,7 @@
   .inline_icon {
     height: 2em;
   }
+  .half{
+    width: 50%;
+  }
 </style>

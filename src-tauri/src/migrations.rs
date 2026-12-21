@@ -71,5 +71,11 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/vOngoing/002-traditions.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 12,
+            description: "modify_seed_tables_for_icons",
+            sql: include_str!("../migrations/vOngoing/003-icons.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }

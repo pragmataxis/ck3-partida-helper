@@ -24,6 +24,7 @@
     let selectedGroup = $state<Building>({
         grupo: "00_border_forts_district_buildings",
         name: "",
+        icon_path: "",
         levels: [],
         showLevel: 0,
     });
@@ -125,7 +126,20 @@
 
 {#snippet buildTable(building: Building)}
     <table>
-        <caption>{building.name.replaceAll("_", " ")}</caption>
+        <caption>
+            <div class="caption">
+                {building.name.replaceAll("_", " ")}
+                {#if building.icon_path.length > 0}
+                    <IconImg
+                        path={buildingUtils.getBuildingIconPath(
+                            building.icon_path,
+                        )}
+                        alt={building.icon_path}
+                        class="inline_icon"
+                    />
+                {/if}
+            </div>
+        </caption>
         <thead>
             <tr>
                 <th rowspan="2">Level</th>
@@ -214,14 +228,15 @@
             {#if !constructionTimeHidden}
                 <div class="td display_inline">
                     {buildingUtils.getConstructionTime(level.construction_time)}
-                    <IconImg path="icon_time.dds" class="inline_icon"/>
+                    <IconImg path="icon_time.dds" class="inline_icon" />
                 </div>
             {/if}
         </td>
         <td>
             <div class="td">
                 {#each buildingUtils.getGeneralModifiers(level) as modifier}
-                    {@const symbol = buildingUtils.formatModifierSymbolPath(modifier)}
+                    {@const symbol =
+                        buildingUtils.formatModifierSymbolPath(modifier)}
                     <div class="modifier">
                         {buildingUtils.formatModifierValue(modifier)}
                         {#if symbol.length > 0}<IconImg
@@ -327,9 +342,15 @@
     {/if}
     {#each paraModifiers?.trade_need_modifiers.filter((tnm) => tnm.trade_good) as tradeNeedModifiers}
         <div class="tradeNeedModifiers">
-            <h4>Trade good need met: 
+            <h4>
+                Trade good need met:
                 {tradeNeedModifiers.trade_good_text}
-                <IconImg path={buildingUtils.getIconPath(tradeNeedModifiers.trade_good??"")} class="inline_icon"/>
+                <IconImg
+                    path={buildingUtils.getIconPath(
+                        tradeNeedModifiers.trade_good ?? "",
+                    )}
+                    class="inline_icon"
+                />
             </h4>
             <div>
                 {@render buildTradeNeedModifiers(tradeNeedModifiers)}
@@ -397,5 +418,11 @@
                 gap: 15px;
             }
         }
+    }
+
+    .caption{
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 </style>

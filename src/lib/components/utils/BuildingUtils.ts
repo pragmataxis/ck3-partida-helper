@@ -10,7 +10,8 @@ export const buildingUtils = {
     formatModifierKey,
     formatModifierValue,
     formatModifierSymbolPath,
-    getIconPath
+    getIconPath,
+    getBuildingIconPath
 };
 
 function getBuildingCost(cost: BuildingCost): string {
@@ -167,6 +168,10 @@ function formatModifierSymbolPath(m: Modifier): string {
 function getIconPath(key:string){
     let icon_entry = Object.entries(ICONS).find(s => key.toLowerCase().includes(s[0]));
     return icon_entry?.[1] ?? "";
+}
+
+function getBuildingIconPath(icon_path: string): string{
+    return `building_types/${icon_path}`;
 }
 
 // Helper functions
