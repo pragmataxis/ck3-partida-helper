@@ -86,7 +86,6 @@
         activeHolding = undefined;
     }
     function loadHolding(h: Holding) {
-        //console.log(h);
         activeHolding = h;
     }
 

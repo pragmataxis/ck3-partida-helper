@@ -1,6 +1,6 @@
 # Changelog
 
-## Ongoing (pre v1.0.0)
+## [v1.0.0] - 2026-12-21
 
 ### Features
 
@@ -20,6 +20,7 @@
 ### Fixes
 
 - Fixed parse of colors.
+- Other minor fixes.
 
 ## [v0.2.0] - 2026-12-12
 
@@ -53,6 +54,7 @@ First release.
     - District tables and Building-Districts tables generators, showing which buildings can be constructed in a district (District -> Buildings) and which districts a building can be constructed in (Building -> Districts), respectively.
 - **District-Buildings planner**, to plan what districts and buildings add to holdings. 
 
+[v1.0.0]: https://github.com/pragmataxis/ck3-partida-helper/compare/v0.2.0...v1.0.0
 [v0.2.0]: https://github.com/pragmataxis/ck3-partida-helper/compare/v0.1.1...v0.2.0
 [v0.1.1]: https://github.com/pragmataxis/ck3-partida-helper/compare/v0.1.0...v0.1.1
 [v0.1.0]: https://github.com/pragmataxis/ck3-partida-helper/releases/tag/v0.1.0

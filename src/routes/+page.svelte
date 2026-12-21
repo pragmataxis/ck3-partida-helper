@@ -10,7 +10,7 @@
         <div class="right">
             <h1>CK3 <span title="A single game run.">Partida</span> Planner</h1>
             <div class="versions">
-                <div>v0.2.0</div>
+                <div>v1.0.0</div>
                 <div>Supported game version: 1.21</div>
             </div>
             <div class="description">
