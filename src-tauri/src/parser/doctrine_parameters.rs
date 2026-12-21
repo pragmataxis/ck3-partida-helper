@@ -6,7 +6,7 @@ use std::{
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError, parser::{get_block_value, get_child_value_block, get_child_value_string, jomini_parser, process_path},
+    commands::AppError, parser::{get_block_value, get_child_value_block, get_child_value_string, get_table_placeholders, jomini_parser, process_path},
 };
 
 // required to add to a hashset
@@ -75,7 +75,7 @@ async fn insert_data(
     record: DoctrineParameters,
 ) -> Result<(), AppError> {
     let t_cols = T_COLS.join(", ");
-    let interrogation_cols = T_COLS.map(|_| "?").join(", ");
+    let interrogation_cols = get_table_placeholders(T_COLS.len());
 
     for parameter in record.parameters {
         let sql = format!("INSERT INTO {TABLE}({t_cols}) VALUES ({interrogation_cols})");

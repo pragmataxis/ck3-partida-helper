@@ -4,10 +4,8 @@ use regex::Regex;
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError,
-    parser::{
-        get_block_value, get_child_value_block, get_child_value_string, get_scalar_value,
-        jomini_parser, process_path, JominiNode,
+    commands::AppError, parser::{
+        JominiNode, get_block_value, get_child_value_block, get_child_value_string, get_scalar_value, get_table_placeholders, jomini_parser, process_path,
     },
 };
 
@@ -378,8 +376,8 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Building) -> Result<(),
     let t_building_costs_cols = T_COLS_BUILDING_COSTS.join(", ");
     let t_building_modifiers_cols = T_COLS_BUILDING_MODIFIERS.join(", ");
 
-    let tbc_interrogation = T_COLS_BUILDINGS.map(|_| "?").join(", ");
-    let tbmc_interrogation = T_COLS_BUILDING_MODIFIERS.map(|_| "?").join(", ");
+    let tbc_interrogation = get_table_placeholders(T_COLS_BUILDINGS.len());
+    let tbmc_interrogation = get_table_placeholders(T_COLS_BUILDING_MODIFIERS.len());
 
     let sql = format!("INSERT INTO {T_BUILDINGS}({t_buildings_cols}) VALUES ({tbc_interrogation})");
     sqlx::query(AssertSqlSafe(sql))
