@@ -9,8 +9,7 @@
     } from "./modules/seeds/BuildingModifiers";
     import { buildingUtils } from "./utils/BuildingUtils";
 
-    let {modifierGroup}: { modifierGroup?: ModifierGroup } = $props();
-
+    let { modifierGroup }: { modifierGroup?: ModifierGroup } = $props();
 </script>
 
 {@render buildGroupModifiers(modifierGroup)}
@@ -112,10 +111,11 @@
         {@const symbol = buildingUtils.formatModifierSymbolPath(modifier)}
         <div class="modifier">
             {buildingUtils.formatModifierValue(modifier)}
-            {#if symbol.length > 0}<IconImg
-                    path={symbol}
-                    class="inline_icon"
-                />{/if}
+            {#if symbol.length > 0}
+                {#each symbol as s}
+                    <IconImg path={s} class="inline_icon" alt={s} />
+                {/each}
+            {/if}
             {buildingUtils.formatModifierKey(modifier)}
         </div>
     {/each}

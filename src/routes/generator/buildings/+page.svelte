@@ -125,7 +125,7 @@
         <caption>
             <div class="caption">
                 {building.name.replaceAll("_", " ")}
-                {#if building.icon_path.length > 0}
+                {#if building.icon_path?.length > 0}
                     <IconImg
                         path={buildingUtils.getBuildingIconPath(
                             building.icon_path,
@@ -236,7 +236,7 @@
                     <div class="modifier">
                         {buildingUtils.formatModifierValue(modifier)}
                         {#if symbol.length > 0}<IconImg
-                                path={symbol}
+                                path={symbol[0]}
                                 class="inline_icon"
                             />{/if}
                         {buildingUtils.formatModifierKey(modifier)}

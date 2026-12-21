@@ -23,7 +23,7 @@ export const ICONS = {
     "learn_language": "scheme_types/icon_scheme_learn_language.dds",
     "secrecy": "schemes/icon_secrecy.dds",
     "study": "scheme_types/icon_study.dds",
-    // Militar
+    // Militar - no incluye regimientos, véase abajo
     "fort_level": "icon_holding_castle.dds",
     "control": "control.dds",
     "raid": "message_feed/raid.dds",
@@ -164,6 +164,21 @@ export const ICONS = {
     "opinion": "icon_opinion.dds",
     "speed": "icon_time.dds",
     "domain": "icon_domain.dds",
-    "maa": "flat_icons/men_at_arms.dds", // alt: icon_soldier.dds
-    "men_at_arms": "flat_icons/men_at_arms.dds"
+    "maa": "regimenttypes/_default.dds", // alt: icon_soldier.dds
+    "men_at_arms": "regimenttypes/_default.dds"
+};
+
+export const REGIMENT_ICONS = {
+    "archer_cavalry": "regimenttypes/horse_archers.dds",
+    "archers": "regimenttypes/bowmen.dds",
+    "camel_cavalry": "regimenttypes/camel_riders.dds",
+    "elephant_cavalry": "regimenttypes/war_elephants.dds",
+    "gunpowder": "regimenttypes/gunpowder.dds",
+    "heavy_cavalry": "regimenttypes/heavy_cavalry.dds",
+    "heavy_infantry": "regimenttypes/heavy_infantry.dds",
+    "light_cavalry": "regimenttypes/light_cavalry.dds",
+    "pikemen": "regimenttypes/pikemen.dds",
+    "siege_weapon": "regimenttypes/onager.dds",
+    "skirmishers": "regimenttypes/skirmishers.dds",
+    //"maa": "regimenttypes/_default.dds"
 };

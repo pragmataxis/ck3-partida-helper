@@ -667,7 +667,7 @@
         {/if}
         <td>
             <div class="td building_name">
-                {#if building.icon_path.length > 0}
+                {#if building.icon_path?.length > 0}
                     <div class="building_icon">
                         <IconImg
                             path={buildingUtils.getBuildingIconPath(
@@ -729,7 +729,7 @@
                     <div class="modifier">
                         {buildingUtils.formatModifierValue(modifier)}
                         {#if symbol.length > 0}<IconImg
-                                path={symbol}
+                                path={symbol[0]}
                                 class="inline_icon"
                             />{/if}
                         {buildingUtils.formatModifierKey(modifier)}

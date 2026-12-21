@@ -1,5 +1,5 @@
 import type { BuildingCost, BuildingLevel } from "$lib/components/modules/seeds/Building";
-import { ICONS } from "$lib/constants/ICONS";
+import { ICONS, REGIMENT_ICONS } from "$lib/constants/ICONS";
 import type { Modifier, ParameterModifiers } from "../modules/seeds/BuildingModifiers";
 
 export const buildingUtils = {
@@ -160,17 +160,24 @@ function formatModifierValue(m: Modifier): string {
     return tValue ?? m.value;
 }
 
-function formatModifierSymbolPath(m: Modifier): string {
+function formatModifierSymbolPath(m: Modifier): string[] {
     let icon_entry = Object.entries(ICONS).find(s => m.key.toLowerCase().includes(s[0]));
-    return icon_entry?.[1] ?? "";
+    let main_icon = icon_entry?.[1];
+    if (m.key.includes("stationed")) {
+        let maa_icon_entry = Object.entries(REGIMENT_ICONS).find(s => m.key.toLowerCase().includes(s[0]));
+        if (maa_icon_entry?.[1]) {
+            return [maa_icon_entry?.[1], main_icon ?? ""];
+        }
+    }
+    return main_icon ? [main_icon] : [];
 }
 
-function getIconPath(key:string){
+function getIconPath(key: string) {
     let icon_entry = Object.entries(ICONS).find(s => key.toLowerCase().includes(s[0]));
     return icon_entry?.[1] ?? "";
 }
 
-function getBuildingIconPath(icon_path: string): string{
+function getBuildingIconPath(icon_path: string): string {
     return `building_types/${icon_path}`;
 }
 
