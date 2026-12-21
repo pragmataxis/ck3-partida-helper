@@ -3,7 +3,7 @@ use std::{collections::HashMap, num::ParseFloatError, path::Path, sync::RwLock};
 use image_dds::error::CreateImageError;
 use serde::{Deserialize, Serialize, Serializer};
 use sqlx::sqlite::SqlitePoolOptions;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_store::StoreExt;
 
 use crate::{parser::{

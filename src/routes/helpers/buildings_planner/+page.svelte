@@ -16,15 +16,10 @@
     import { load, Store } from "@tauri-apps/plugin-store";
     import {
         buildingModifierService,
-        type ModifierGroup,
-        type ModifierSubgroup,
-        type ParameterModifiers,
-        type TradeNeedModifiers,
-        type TradeNeedRequirementsModifiers,
     } from "$lib/components/modules/seeds/BuildingModifiers";
     import { terrainService } from "$lib/components/modules/seeds/Terrain";
-
-    // todo levels: ¿el primero o el último?
+    import IconImg from "$lib/components/IconImg.svelte";
+    import TdModifiers from "$lib/components/TdModifiers.svelte";
 
     let store: Store;
     let info = $state("");
@@ -614,7 +609,6 @@
 
 <!-- Level | Cost | Construction time |                 Modifiers                                           | Actions -->
 <!-- Level | Cost | Construction time | General | Character | Province | County | Duchy capital | Market    | Actions -->
-<!-- index sólo para eliminar buildings  -->
 {#snippet row(
     district: HoldingDistrict,
     is_primary_district: boolean,
@@ -673,6 +667,17 @@
         {/if}
         <td>
             <div class="td building_name">
+                {#if building.icon_path?.length > 0}
+                    <div class="building_icon">
+                        <IconImg
+                            path={buildingUtils.getBuildingIconPath(
+                                building.icon_path,
+                            )}
+                            alt={building.icon_path}
+                            class="half"
+                        />
+                    </div>
+                {/if}
                 <span>
                     {level.translated_name ?? level.fullname}
                 </span>
@@ -710,55 +715,71 @@
         </td>
         <td>
             {#if !constructionTimeHidden}
-                <div class="td">
+                <div class="td display_inline">
                     {buildingUtils.getConstructionTime(level.construction_time)}
+                    <IconImg path="icon_time.dds" class="inline_icon" />
                 </div>
             {/if}
         </td>
         <td>
             <div class="td">
                 {#each buildingUtils.getGeneralModifiers(level) as modifier}
-                    <div>{modifier}</div>
+                    {@const symbol =
+                        buildingUtils.formatModifierSymbolPath(modifier)}
+                    <div class="modifier">
+                        {buildingUtils.formatModifierValue(modifier)}
+                        {#if symbol.length > 0}<IconImg
+                                path={symbol[0]}
+                                class="inline_icon"
+                            />{/if}
+                        {buildingUtils.formatModifierKey(modifier)}
+                    </div>
                 {/each}
             </div>
         </td>
         <td>
             <div class="td">
-                {@render buildGroupModifiers(
-                    level.modifier_groups.find(
+                <TdModifiers
+                    modifierGroup={level.modifier_groups.find(
                         (mg) => mg.group === "character",
-                    ),
-                )}
+                    )}
+                />
             </div>
         </td>
         <td>
             <div class="td">
-                {@render buildGroupModifiers(
-                    level.modifier_groups.find((mg) => mg.group === "province"),
-                )}
+                <TdModifiers
+                    modifierGroup={level.modifier_groups.find(
+                        (mg) => mg.group === "province",
+                    )}
+                />
             </div>
         </td>
         <td>
             <div class="td">
-                {@render buildGroupModifiers(
-                    level.modifier_groups.find((mg) => mg.group === "county"),
-                )}
+                <TdModifiers
+                    modifierGroup={level.modifier_groups.find(
+                        (mg) => mg.group === "county",
+                    )}
+                />
             </div>
         </td>
         <td>
             <div class="td">
-                {@render buildGroupModifiers(
-                    level.modifier_groups.find(
+                <TdModifiers
+                    modifierGroup={level.modifier_groups.find(
                         (mg) => mg.group === "duchy capital",
-                    ),
-                )}
+                    )}
+                />
             </div>
         </td>
         <td>
             <div class="td">
-                {@render buildGroupModifiers(
-                    level.modifier_groups.find((mg) => mg.group === "market"),
-                )}
+                <TdModifiers
+                    modifierGroup={level.modifier_groups.find(
+                        (mg) => mg.group === "market",
+                    )}
+                />
             </div>
         </td>
         <td class="table_actions">
@@ -798,99 +819,6 @@
             {/if}
         </td>
     </tr>
-{/snippet}
-
-<!-- Duplicado exacto de building page -->
-
-{#snippet buildGroupModifiers(group?: ModifierGroup)}
-    {@const emptySubgroup = group?.subgroups.find((sg) => sg.subgroup === "")}
-    <!-- Empty subgroup -->
-    {#if emptySubgroup != null}
-        <div class="subgroup">
-            {@render buildSubgroupModifiers(emptySubgroup)}
-        </div>
-    {/if}
-    {#each group?.subgroups.filter((sg) => sg.subgroup !== "") as subgroup}
-        <hr />
-        <div class="subgroup">
-            <h2>{subgroup.subgroup}</h2>
-            <div>
-                {@render buildSubgroupModifiers(subgroup)}
-            </div>
-        </div>
-    {/each}
-{/snippet}
-
-{#snippet buildSubgroupModifiers(subgroup?: ModifierSubgroup)}
-    {@const emptyParaModifiers = subgroup?.parameterModifiers.find(
-        (pm) => !pm.parameter_key,
-    )}
-    <!-- Empty paraModifier -->
-    {#if emptyParaModifiers != null}
-        <div class="paraModifiers">
-            {@render buildParaModifiers(emptyParaModifiers)}
-        </div>
-    {/if}
-    {#each subgroup?.parameterModifiers.filter((pm) => pm.parameter_key) as paraModifiers}
-        <div class="paraModifiers">
-            <h3>{buildingUtils.parseParameter(paraModifiers)}</h3>
-            <div>
-                {@render buildParaModifiers(paraModifiers)}
-            </div>
-        </div>
-    {/each}
-{/snippet}
-
-{#snippet buildParaModifiers(paraModifiers?: ParameterModifiers)}
-    {@const emptyTradeNeedModifiers = paraModifiers?.trade_need_modifiers.find(
-        (tnm) => !tnm.trade_good,
-    )}
-    <!-- Empty tradeNeedModifiers -->
-    {#if emptyTradeNeedModifiers != null}
-        <div class="tradeNeedModifiers">
-            {@render buildTradeNeedModifiers(emptyTradeNeedModifiers)}
-        </div>
-    {/if}
-    {#each paraModifiers?.trade_need_modifiers.filter((tnm) => tnm.trade_good) as tradeNeedModifiers}
-        <div class="tradeNeedModifiers">
-            <h4>Trade good need met: {tradeNeedModifiers.trade_good_text}</h4>
-            <div>
-                {@render buildTradeNeedModifiers(tradeNeedModifiers)}
-            </div>
-        </div>
-    {/each}
-{/snippet}
-
-{#snippet buildTradeNeedModifiers(tnModifiers?: TradeNeedModifiers)}
-    {@const emptyReqModifiers = tnModifiers?.requirement_modifiers.find(
-        (rm) => !rm.trade_good_requirements_string,
-    )}
-    <!-- Empty requirementModifiers -->
-    {#if emptyReqModifiers != null}
-        <div class="reqModifiers">
-            {@render buildModifier(emptyReqModifiers)}
-        </div>
-    {/if}
-    {#each tnModifiers?.requirement_modifiers.filter((rm) => rm.trade_good_requirements_string) as reqModifiers}
-        <div class="reqModifiers">
-            <h5>
-                Requirement(s): {reqModifiers.trade_good_requirements
-                    .map((tgr) => tgr.parameter_text)
-                    .join(", and ")}
-            </h5>
-            <div>
-                {@render buildModifier(reqModifiers)}
-            </div>
-        </div>
-    {/each}
-{/snippet}
-
-{#snippet buildModifier(reqModifiers?: TradeNeedRequirementsModifiers)}
-    {#each reqModifiers?.modifiers as modifier}
-        <div class="modifier">
-            {buildingUtils.parseModifier(modifier)}
-        </div>
-    {/each}
 {/snippet}
 
 <style>

@@ -17,7 +17,7 @@
                 <a href="settings">Configure your settings</a>
                 and start <a href="generator/buildings">browsing the tables</a>
                 or
-                <a href="helpers/district_buildings_planner">
+                <a href="helpers/buildings_planner">
                     planning your holdings' buildings
                 </a>.
             </div>

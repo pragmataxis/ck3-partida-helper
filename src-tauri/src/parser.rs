@@ -51,6 +51,10 @@ where
     Ok(())
 }
 
+fn get_table_placeholders(size: usize) -> String{
+    vec!["?"; size].join(", ")
+}
+
 fn jomini_parser(filepath: &Path) -> Vec<JominiNode> {
     let tokens = tokenize(&fs::read_to_string(filepath).expect("Error al leer el archivo"));
     let (nodes, _) = parse_block(&tokens, 0);

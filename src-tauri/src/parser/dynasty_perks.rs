@@ -2,7 +2,7 @@ use std::{collections::HashMap, path::Path};
 
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
-use crate::{commands::AppError, parser::{get_block_value, get_child_value_string, jomini_parser, process_path}};
+use crate::{commands::AppError, parser::{get_block_value, get_child_value_string, get_table_placeholders, jomini_parser, process_path}};
 
 const TABLE: &str = "_dynasty_legacy_perks";
 const T_COLS: [&str; 2] = ["legacy_track", "perk"];
@@ -60,7 +60,7 @@ async fn insert_data(
     record: (String, Vec<String>),
 ) -> Result<(), AppError> {
     let t_cols = T_COLS.join(", ");
-    let interrogation_cols = T_COLS.map(|_| "?").join(", ");
+    let interrogation_cols = get_table_placeholders(T_COLS.len());
 
     for perk in record.1 {
         let sql = format!("INSERT INTO {TABLE}({t_cols}) VALUES ({interrogation_cols})");

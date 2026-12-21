@@ -3,10 +3,8 @@ use std::{collections::HashSet, path::Path};
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 
 use crate::{
-    commands::AppError,
-    parser::{
-        get_block_value, get_child_value_string, get_color_value, jomini_parser, process_path,
-        JominiNode,
+    commands::AppError, parser::{
+        JominiNode, get_block_value, get_child_value_string, get_color_value, get_table_placeholders, jomini_parser, process_path,
     },
 };
 
@@ -176,8 +174,8 @@ async fn insert_data(tx: &mut SqliteConnection, record: &Culture) -> Result<(), 
     let t_culture_parents_cols = T_COLS_CULTURE_PARENTS.join(", ");
     let t_culture_traditions_cols = T_COLS_CULTURE_TRADITIONS.join(", ");
 
-    let tc_interrogation = T_COLS_CULTURES.map(|_| "?").join(", ");
-    let tct_interrogation = T_COLS_CULTURE_TRADITIONS.map(|_| "?").join(", ");
+    let tc_interrogation = get_table_placeholders(T_COLS_CULTURES.len());
+    let tct_interrogation = get_table_placeholders(T_COLS_CULTURE_TRADITIONS.len());
 
     let sql = format!("INSERT INTO {T_CULTURES}({t_cultures_cols}) VALUES ({tc_interrogation})");
     sqlx::query(AssertSqlSafe(sql))

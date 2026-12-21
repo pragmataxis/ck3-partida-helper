@@ -13,6 +13,9 @@
 - Added cultures seeding and list generator. 
 - Made traditions seeding better and added list generator.
 - Added loader of DDS icons into PNG, cache and front components.
+    - Added icons to Buildings modifiers, both in list and planner modules.
+        - Stationed MAA modifiers have two icons.
+    - Added icons to Buildings list.
 
 ### Fixes
 
