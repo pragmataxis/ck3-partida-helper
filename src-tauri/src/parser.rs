@@ -3,15 +3,21 @@ use std::{
     path::Path,
 };
 
-use crate::commands::AppError;
+use crate::{
+    commands::AppError,
+    utils::color_utils::{color_to_hex, ColorType},
+};
 
 /// In Rust, a file doesn’t become a module just by existing. You have to declare it with mod in its parent, then import it with use.
 /// 1. Declare module in crate root (lib)
 /// 2. Declare submodules  (this file)
 /// 3. Use it elsewhere with "crate::" (véase commands.rs)
 pub mod buildings;
+pub mod colors;
+pub mod cultures;
 pub mod districts;
 pub mod doctrine_parameters;
+pub mod dynasty_perks;
 pub mod government_flags;
 pub mod holdings;
 pub mod innovation_parameters;
@@ -20,8 +26,7 @@ pub mod pillar_parameters;
 pub mod script_values;
 pub mod tenet_parameters;
 pub mod terrains;
-pub mod tradition_parameters;
-pub mod dynasty_perks;
+pub mod traditions;
 
 // &Path to PathBuf = &str to String = &[T] to Vec<T>
 // (&Path is general-purpose default, PathBuf only when needs ownership)
@@ -44,6 +49,10 @@ where
         }
     }
     Ok(())
+}
+
+fn get_table_placeholders(size: usize) -> String{
+    vec!["?"; size].join(", ")
 }
 
 fn jomini_parser(filepath: &Path) -> Vec<JominiNode> {
@@ -118,6 +127,43 @@ fn get_child_value_block(nodes: &Vec<JominiNode>, child_key: &str) -> Option<Vec
         .iter()
         .find(|c| c.key == child_key)
         .map(get_block_value)
+}
+
+fn get_color_value(value: &JominiValue) -> Result<String, AppError> {
+    // todo examples:
+    // color = akan (text)
+    // color = { 61 109 56 }
+    // color = { 0.5 0.5 0.1 }
+    // color = { hsv = { 0.6 0.5 0.7 } }    (as parsed)
+    match value {
+        JominiValue::Block(og_color_vec) => {
+            // rgb directly
+            if og_color_vec.iter().count() > 1 {
+                let r: f32 = og_color_vec.get(0).unwrap().key.parse()?;
+                let g: f32 = og_color_vec.get(1).unwrap().key.parse()?;
+                let b: f32 = og_color_vec.get(2).unwrap().key.parse()?;
+                Ok(color_to_hex(r, g, b, ColorType::RGB))
+            }
+            // hsv/rgb
+            else {
+                let og_color = og_color_vec.get(0).unwrap();
+                let og_color_values = get_block_value(og_color);
+                let a: f32 = og_color_values.get(0).unwrap().key.parse()?;
+                let b: f32 = og_color_values.get(1).unwrap().key.parse()?;
+                let c: f32 = og_color_values.get(2).unwrap().key.parse()?;
+                match og_color.key.as_str() {
+                    "rgb" => Ok(color_to_hex(a, b, c, ColorType::RGB)),
+                    "hsv" => Ok(color_to_hex(a, b, c, ColorType::HSV)),
+                    "hsv360" => Ok(color_to_hex(a, b, c, ColorType::HSV360)),
+                    _ => Err(AppError::Other(format!(
+                        "Key de color desconodida {}",
+                        og_color.key
+                    ))),
+                }
+            }
+        }
+        JominiValue::Scalar(og_color) => Ok(og_color.to_string()),
+    }
 }
 
 /// Strips comments and whitespace and tokenizes the file:
@@ -250,26 +296,50 @@ fn parse_block(tokens: &[String], mut pos: usize) -> (Vec<JominiNode>, usize) {
         // If the token next to the actual IS an OPERATOR (the token is a KEY)
         // takes the next token to the OPERATOR, which is either a {, HSV or a VALUE
         match next {
-            "hsv" | "rgb" => {
+            "hsv" | "rgb" | "hsv360" => {
                 // colors have the formats of: "hsv {0.0 0.0 0.0 ...}" or "rgb { 225 35 40 }"
                 // pos = token = key = KEY
                 // pos+1 = OPERATOR
                 // pos+2 = next = hsv/rgb
                 // pos+3 = {
                 // pos+x = } (included!)
-                let mut hsv_last_pos = pos + 3;
+                let mut color_last_pos = pos + 3; // smaller key
                 loop {
-                    hsv_last_pos += 1;
-                    if tokens[hsv_last_pos] == "}" {
+                    color_last_pos += 1;
+                    if tokens[color_last_pos] == "}" {
                         break;
                     }
                 }
+
+                let mut color_block = Vec::new();
+                let colors = &tokens[pos + 4..color_last_pos];
+                for color in colors {
+                    color_block.push(JominiNode {
+                        key: color.to_string(),
+                        operator: "=".to_string(),
+                        value: JominiValue::Scalar(String::new()),
+                    });
+                }
+                /*
+                 * es como si esto fuese
+                 *  color = {
+                 *      hsv = {
+                 *          1 = ""
+                 *          0.5 = ""
+                 *          0.2 = ""
+                 *      }
+                 *  }
+                 */
                 nodes.push(JominiNode {
                     key: key.clone(),
                     operator,
-                    value: JominiValue::Scalar(tokens[pos + 2..(hsv_last_pos + 1)].join(" ")),
+                    value: JominiValue::Block(vec![JominiNode {
+                        key: next.to_string(),
+                        operator: "=".to_string(),
+                        value: JominiValue::Block(color_block),
+                    }]),
                 });
-                pos = hsv_last_pos + 1;
+                pos = color_last_pos + 1;
             }
             "{" => {
                 let (children, new_pos) = parse_block(tokens, pos + 3);

@@ -7,7 +7,7 @@ export interface Terrain extends Model {
 
 export const terrainService = { get };
 
-async function get(): Promise<Terrain[]> {
+async function get(): Promise<string[]> {
   const db = await getDB();
-  return db.select<Terrain[]>(`SELECT id, name FROM _terrains`);
+  return (await db.select<{name: string}[]>(`SELECT name FROM _terrains order by name`)).map(t => t.name);
 }

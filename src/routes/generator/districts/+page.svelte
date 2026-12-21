@@ -1,7 +1,6 @@
 <script lang="ts">
     import {
         districtService,
-        type District,
         type DistrictTipo,
     } from "$lib/components/modules/seeds/District";
     import { onMount } from "svelte";
@@ -16,6 +15,10 @@
     let selectedDistricts = $derived<DistrictTipo | undefined>(
         districtTipos?.find((d) => d.tipo == selectedDistrictTipo),
     );
+
+    function cleanInfo() {
+        error = "";
+    }
 
     onMount(async () => {
         try {
@@ -32,33 +35,44 @@
     });
 </script>
 
-<h1>District tables</h1>
-{#if error}
-    <p style="color: red">{error}</p>
-{/if}
-
-{#if loading}
-    <div>Loading...</div>
-{:else}
-    <h2>District buildings</h2>
-    <div>
-        Select a tipo to load its districts (total: {districtTipos?.length})
-    </div>
-    <select bind:value={selectedDistrictTipo}>
-        <option value={""}>All</option>
-        {#each districtTipos as option}
-            <option value={option.tipo}>{option.tipo}</option>
-        {/each}
-    </select>
-
-    {#if selectedDistrictTipo}
-        {@render districtTable(selectedDistricts)}
-    {:else}
-        {#each districtTipos as districtTipo}
-            {@render districtTable(districtTipo)}
-        {/each}
+<div class="page">
+    {#if error.length > 0}
+        <div class="notif error">
+            <button onclick={cleanInfo}>{error}</button>
+        </div>
     {/if}
-{/if}
+    <div class="page_header">
+        <h1>District tables</h1>
+    </div>
+    <hr />
+    <div class="page_content">
+        {#if loading}
+            <div>Loading...</div>
+        {:else}
+            <div class="filters">
+                <label for="selection">
+                    Select a tipo to load its districts (total: {districtTipos?.length})
+                </label>
+
+                <select id="selection" bind:value={selectedDistrictTipo}>
+                    <option value={""}>All</option>
+                    {#each districtTipos as option}
+                        <option value={option.tipo}>{option.tipo}</option>
+                    {/each}
+                </select>
+            </div>
+            <div class="tables">
+                {#if selectedDistrictTipo}
+                    {@render districtTable(selectedDistricts)}
+                {:else}
+                    {#each districtTipos as districtTipo}
+                        {@render districtTable(districtTipo)}
+                    {/each}
+                {/if}
+            </div>
+        {/if}
+    </div>
+</div>
 
 {#snippet districtTable(districtTipo?: DistrictTipo)}
     <table>

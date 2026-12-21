@@ -4,7 +4,10 @@ import type { ModifierGroup } from "./BuildingModifiers";
 export interface Building {
   grupo: string, // filename
   name: string,
-  levels: BuildingLevel[]
+  icon_path: string,
+  levels: BuildingLevel[],
+  // front only
+  showLevel: number
 }
 
 export interface BuildingLevel {
@@ -46,6 +49,7 @@ async function get(): Promise<Building[]> {
     translated_name: string,
     building: string,
     level: number,
+	  icon_path: string,
     construction_time: string,
     levy: string,
     max_garrison: string,
@@ -61,6 +65,7 @@ SELECT
       END AS "translated_name",
 	  b.building,
 	  b.level,
+	  b.icon_path,
 	  CASE
         WHEN svct.value IS NULL THEN b.construction_time
         ELSE svct.value
@@ -108,7 +113,9 @@ LEFT JOIN _script_values svGarRF ON b.garrison_reinforcement_factor = svGarRF.na
       buildings.push({
         grupo: rb.grupo,
         name: rb.building,
-        levels: [level]
+        icon_path: rb.icon_path,
+        levels: [level],
+        showLevel: 0
       });
     }
   });

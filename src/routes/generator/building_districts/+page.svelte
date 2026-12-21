@@ -15,6 +15,10 @@
         return buildings?.filter((b) => b.name == filter) ?? [];
     }
 
+    function cleanInfo() {
+        error = "";
+    }
+
     onMount(async () => {
         try {
             loading = true;
@@ -27,32 +31,40 @@
     });
 </script>
 
-<h1>Districts where a building can be built</h1>
-
-{#if error}
-    <p style="color: red">{error}</p>
-{/if}
-{#if loading}
-    <div>Loading...</div>
-{:else}
-    <table>
-        <thead>
-            <tr>
-                <th>Building</th>
-                <th>Districts</th>
-            </tr>
-        </thead>
-        <tbody>
-            {#each distinct_buildings as distinctBuilding}
-                <tr>
-                    <td>{distinctBuilding}</td>
-                    <td>
-                        {#each getDistinctBuildings(distinctBuilding) as building}
-                            <div>{building.grupo}</div>
-                        {/each}
-                    </td>
-                </tr>
-            {/each}
-        </tbody>
-    </table>
-{/if}
+<div class="page">
+    {#if error.length > 0}
+        <div class="notif error">
+            <button onclick={cleanInfo}>{error}</button>
+        </div>
+    {/if}
+    <div class="page_header">
+        <h1>Districts where a building can be built</h1>
+    </div>
+    <hr />
+    <div class="page_content">
+        {#if loading}
+            <div>Loading...</div>
+        {:else}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Building</th>
+                        <th>Districts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {#each distinct_buildings as distinctBuilding}
+                        <tr>
+                            <td>{distinctBuilding}</td>
+                            <td>
+                                {#each getDistinctBuildings(distinctBuilding) as building}
+                                    <div>{building.grupo}</div>
+                                {/each}
+                            </td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        {/if}
+    </div>
+</div>
